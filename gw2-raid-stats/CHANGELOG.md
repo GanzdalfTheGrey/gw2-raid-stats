@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.2] - 2026-11-30
+
 ### Added
 - **HTCM Prog: new Champs tab.** See squad and player DPS on the Void champions (Obliterator and Goliath) for every pull, with the same pull toggles and colours as the other phase tabs.
 - **HTCM Prog: choose which pulls count in the Timecaster, Giants and Saltspray tabs.** Tick or untick any pull to include it in, or leave it out of, the night's averages.
