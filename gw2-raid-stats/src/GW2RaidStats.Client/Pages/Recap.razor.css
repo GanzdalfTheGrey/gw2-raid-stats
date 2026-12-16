@@ -22,6 +22,7 @@
 .theme-grind  { --a1: #38bdf8; --a2: #6366f1; --a3: #22d3ee; --bg: #071426; }
 .theme-story  { --a1: #c084fc; --a2: #f472b6; --a3: #818cf8; --bg: #170b26; }
 .theme-void   { --a1: #8b5cf6; --a2: #22d3ee; --a3: #f0abfc; --bg: #05030d; }
+.theme-storm  { --a1: #38bdf8; --a2: #facc15; --a3: #bae6fd; --bg: #04101c; }
 .theme-squad  { --a1: #34d399; --a2: #a3e635; --a3: #2dd4bf; --bg: #04180f; }
 .theme-gold   { --a1: #fbbf24; --a2: #f97316; --a3: #fde68a; --bg: #1c1203; }
 .theme-shame  { --a1: #fb7185; --a2: #f97316; --a3: #fda4af; --bg: #1f0a0e; }
@@ -41,6 +42,17 @@
 .blob-3 { width: 260px; height: 260px; background: var(--a3); top: 40%; left: 55%; opacity: 0.2; animation: drift 26s ease-in-out infinite; }
 
 .theme-void .blob-3 { animation: pulse-void 4s ease-in-out infinite; opacity: 0.35; }
+
+/* Godsquall: the occasional lightning flash across the stage */
+.theme-storm::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #e0f2fe;
+    opacity: 0;
+    pointer-events: none;
+    animation: lightning 7s linear infinite;
+}
 
 /* ===== Story progress segments ===== */
 
@@ -380,8 +392,8 @@
 .journey-node {
     padding: 0.9rem 0.75rem;
     border-radius: 14px;
-    background: rgba(139, 92, 246, 0.12);
-    border: 1px solid rgba(139, 92, 246, 0.35);
+    background: color-mix(in srgb, var(--a1) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--a1) 35%, transparent);
     animation: light-up 0.6s ease-out both;
 }
 
@@ -674,6 +686,14 @@
     50% { transform: scale(1.4); opacity: 0.45; }
 }
 
+@keyframes lightning {
+    0%, 90%, 100% { opacity: 0; }
+    91% { opacity: 0.18; }
+    92% { opacity: 0.02; }
+    93.5% { opacity: 0.12; }
+    95% { opacity: 0; }
+}
+
 @keyframes shimmer {
     0%, 100% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
@@ -685,6 +705,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .theme-storm::after { animation: none; }
     .stage *, .slide { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }
 

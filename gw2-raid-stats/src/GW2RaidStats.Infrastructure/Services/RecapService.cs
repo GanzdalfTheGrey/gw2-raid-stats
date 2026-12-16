@@ -29,11 +29,18 @@ public class RecapService
     private static string GetBaseClass(string profession) => ProfessionHelper.GetBaseClass(profession);
 
     /// <summary>
-    /// A recap year runs from midnight Jan 1 to midnight Jan 1 in the guild's time zone, so a
-    /// New Year's Eve raid night (which runs past midnight UTC) stays in the year it belongs to.
+    /// From 2026 a recap year runs from midnight Jan 1 to midnight Jan 1 in the guild's time zone,
+    /// so a New Year's Eve raid night (which runs past midnight UTC) stays in the year it belongs to.
+    /// Earlier years keep their original UTC boundaries so their published recaps don't change.
     /// </summary>
     private static (DateTimeOffset Start, DateTimeOffset End) GetYearBounds(int year)
     {
+        if (year < 2026)
+        {
+            var utcStart = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            return (utcStart, utcStart.AddYears(1));
+        }
+
         static DateTimeOffset LocalMidnight(int y)
         {
             var local = new DateTime(y, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
@@ -285,7 +292,7 @@ public class RecapService
         awards.AddRange(funStatAwards);
 
         var previousYear = await GetYearComparisonAsync(year - 1, playerIds, ignoredBosses, ct);
-        var htcm = await GetHtcmYearRecapAsync(yearStart, yearEnd, includedAccounts, ct);
+        var prog = await GetProgYearRecapAsync(year, yearStart, yearEnd, includedAccounts, ct);
 
         return new YearlyRecap(
             Year: year,
@@ -327,7 +334,7 @@ public class RecapService
             FirstKills: RecapStoryBuilder.BuildFirstKills(encounters, killedBeforeYear),
             PreviousYear: previousYear,
             Awards: awards,
-            Htcm: htcm
+            Prog: prog
         );
     }
 
@@ -416,86 +423,151 @@ public class RecapService
             players.Select(p => p.PlayerId).Distinct().Count());
     }
 
-    // HTCM milestones in fight order. Giants uses the per-giant phase name so pulls parsed
-    // by older EI versions ("Void Giant 1") still count.
-    private static readonly (string Label, string Phase)[] HtcmMilestones =
+    // ----- Progression boss chapter -----
+
+    /// <summary>
+    /// The CM the guild was progging in each recap year. Each one gets its own chapter;
+    /// years without an entry have no progression chapter.
+    /// </summary>
+    private static readonly Dictionary<int, ProgBoss> ProgBossByYear = new()
     {
-        ("Jormag", "Jormag"),
-        ("Primordus", "Primordus"),
-        ("Kralkatorrik", "Kralkatorrik"),
-        ("Void Time Caster", "Void Time Caster"),
-        ("Mordremoth", "Mordremoth"),
-        ("Giants", "Void Giant 1"),
-        ("Zhaitan", "Zhaitan"),
-        ("Void Saltspray Dragon", "Void Saltspray Dragon"),
-        ("Soo-Won", "Soo-Won 1"),
-        ("Void Amalgamate", "Void Amalgamate"),
-        ("Soo-Won (final phase)", "Soo-Won 2"),
+        [2025] = new ProgBoss(
+            Key: "decima",
+            BossName: "Godsquall Decima (CM)",
+            ChapterTitle: "Into the Storm",
+            ChapterSubtitle: "Godsquall Decima CM: the prog",
+            Theme: "storm",
+            KillLine: "Decima is down. The storm has passed.",
+            ShameLead: "The storm's favourite ways to kill you"),
+        [2026] = new ProgBoss(
+            Key: "htcm",
+            BossName: "Harvest Temple CM",
+            ChapterTitle: "Into the Void",
+            ChapterSubtitle: "Harvest Temple CM: the prog",
+            Theme: "void",
+            KillLine: "Soo-Won is down. The void is quiet.",
+            ShameLead: "The void's favourite ways to kill you"),
+    };
+
+    private const int DecimaNmTriggerId = 26774;
+    private const int GodsquallDecimaTriggerId = 26867;
+
+    // HTCM milestones in fight order, on the 0-100 progress scale (canonical phase index / 10).
+    // Giants uses the per-giant phase name so pulls parsed by older EI versions still count.
+    private static readonly (string Label, double Progress)[] HtcmMilestones =
+        new (string Label, string Phase)[]
+        {
+            ("Jormag", "Jormag"),
+            ("Primordus", "Primordus"),
+            ("Kralkatorrik", "Kralkatorrik"),
+            ("Void Time Caster", "Void Time Caster"),
+            ("Mordremoth", "Mordremoth"),
+            ("Giants", "Void Giant 1"),
+            ("Zhaitan", "Zhaitan"),
+            ("Void Saltspray Dragon", "Void Saltspray Dragon"),
+            ("Soo-Won", "Soo-Won 1"),
+            ("Void Amalgamate", "Void Amalgamate"),
+            ("Soo-Won (final phase)", "Soo-Won 2"),
+        }
+        .Select(m => (m.Label, HtcmProgService.GetCanonicalPhaseIndex(m.Phase) / 10.0))
+        .ToArray();
+
+    // Decima is one boss bar, so progress is simply how much of her health was burned.
+    private static readonly (string Label, double Progress)[] DecimaMilestones =
+    {
+        ("Below 75% HP", 25),
+        ("Below 50% HP", 50),
+        ("Below 25% HP", 75),
+        ("Below 10% HP", 90),
+    };
+
+    private static readonly List<ProgChartGuide> HtcmGuides = new()
+    {
+        new("Kralkatorrik", 40), new("Zhaitan", 70), new("Soo-Won", 80), new("Kill", 100),
+    };
+
+    private static readonly List<ProgChartGuide> DecimaGuides = new()
+    {
+        new("75% HP", 25), new("50% HP", 50), new("25% HP", 75), new("Kill", 100),
+    };
+
+    // Generic EI mechanics that aren't boss mechanics, left out of the hall of shame.
+    private static readonly HashSet<string> NonBossMechanics = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Dead", "Downed", "Got up", "Despawn", "Res", "Respawn", "DC", "Disconnect",
     };
 
     /// <summary>
-    /// The guild's Harvest Temple CM journey for the year. Null when there were no HTCM pulls.
-    /// HTCM is always included here, even when it is on the ignored bosses list.
+    /// The guild's journey on the year's progression boss. Null when the year has no
+    /// progression boss or there were no pulls. Always included, even when the boss is on
+    /// the ignored bosses list.
     /// </summary>
-    private async Task<HtcmYearRecap?> GetHtcmYearRecapAsync(
+    private async Task<ProgYearRecap?> GetProgYearRecapAsync(
+        int year,
         DateTimeOffset yearStart,
         DateTimeOffset yearEnd,
         HashSet<string> includedAccounts,
         CancellationToken ct)
     {
-        var allPulls = await _db.Encounters
-            .Where(e => e.TriggerId == HtcmProgService.HtcmTriggerId && e.IsCM
-                        && e.DurationMs >= HtcmProgService.MinDurationMs
-                        && e.EncounterTime < yearEnd)
-            .Select(e => new { e.Id, e.EncounterTime, e.DurationMs, e.Success, e.FurthestPhase, e.BossHealthPercentRemaining })
-            .ToListAsync(ct);
+        if (!ProgBossByYear.TryGetValue(year, out var boss)) return null;
+        var isHtcm = boss.Key == "htcm";
 
-        var pulls = allPulls
-            .Where(e => e.EncounterTime >= yearStart)
-            .OrderBy(e => e.EncounterTime)
-            .Select(e => new
+        var query = _db.Encounters
+            .Where(e => e.DurationMs >= HtcmProgService.MinDurationMs && e.EncounterTime < yearEnd);
+        query = isHtcm
+            ? query.Where(e => e.TriggerId == HtcmProgService.HtcmTriggerId && e.IsCM)
+            : query.Where(e => e.TriggerId == GodsquallDecimaTriggerId || (e.TriggerId == DecimaNmTriggerId && e.IsCM));
+
+        var allPulls = (await query
+                .Select(e => new { e.Id, e.EncounterTime, e.DurationMs, e.Success, e.FurthestPhase, e.BossHealthPercentRemaining })
+                .ToListAsync(ct))
+            .Select(e =>
             {
-                e.Id, e.EncounterTime, e.DurationMs, e.Success, e.BossHealthPercentRemaining,
-                Phase = e.FurthestPhase ?? "Unknown",
-                PhaseIndex = e.Success ? 1000 : HtcmProgService.GetCanonicalPhaseIndex(e.FurthestPhase),
-                Night = HtcmProgService.GetSessionDate(e.EncounterTime)
+                var hp = e.BossHealthPercentRemaining ?? 100;
+                // 0-100 progress score: 100 is a kill.
+                var progress = e.Success ? 100.0
+                    : isHtcm ? Math.Min(99.9, HtcmProgService.GetCanonicalPhaseIndex(e.FurthestPhase) / 10.0)
+                    : Math.Min(99.9, 100 - (double)hp);
+                return new
+                {
+                    e.Id, e.EncounterTime, e.DurationMs, e.Success, Hp = hp, Progress = progress,
+                    Label = e.Success ? "Kill" : isHtcm ? e.FurthestPhase ?? "Unknown" : $"{hp:F1}% HP",
+                    Night = HtcmProgService.GetSessionDate(e.EncounterTime)
+                };
             })
             .ToList();
 
+        var pulls = allPulls.Where(e => e.EncounterTime >= yearStart).OrderBy(e => e.EncounterTime).ToList();
         if (pulls.Count == 0) return null;
 
         var bestBeforeYear = allPulls
             .Where(e => e.EncounterTime < yearStart)
-            .Select(e => e.Success ? 1000 : HtcmProgService.GetCanonicalPhaseIndex(e.FurthestPhase))
+            .Select(e => e.Progress)
             .DefaultIfEmpty(0)
             .Max();
 
         // First time each milestone was reached this year
-        var milestones = new List<HtcmMilestone>();
-        foreach (var (label, phase) in HtcmMilestones)
+        var milestones = new List<ProgMilestone>();
+        foreach (var (label, threshold) in isHtcm ? HtcmMilestones : DecimaMilestones)
         {
-            var threshold = HtcmProgService.GetCanonicalPhaseIndex(phase);
-            var index = pulls.FindIndex(p => p.PhaseIndex >= threshold);
+            var index = pulls.FindIndex(p => p.Progress >= threshold);
             if (index < 0) break;
-            milestones.Add(new HtcmMilestone(label, pulls[index].Night, index + 1, bestBeforeYear < threshold));
+            milestones.Add(new ProgMilestone(label, pulls[index].Night, index + 1, bestBeforeYear < threshold));
         }
         var killIndex = pulls.FindIndex(p => p.Success);
         if (killIndex >= 0)
         {
-            milestones.Add(new HtcmMilestone("KILL", pulls[killIndex].Night, killIndex + 1, bestBeforeYear < 1000));
+            milestones.Add(new ProgMilestone("KILL", pulls[killIndex].Night, killIndex + 1, bestBeforeYear < 100));
         }
 
-        var best = pulls
-            .OrderByDescending(p => p.PhaseIndex)
-            .ThenBy(p => p.BossHealthPercentRemaining ?? 100)
-            .First();
+        var best = pulls.OrderByDescending(p => p.Progress).ThenBy(p => p.Hp).First();
 
         var nightlyBest = pulls
             .GroupBy(p => p.Night)
             .Select(g =>
             {
-                var top = g.OrderByDescending(p => p.PhaseIndex).First();
-                return new HtcmNightBest(g.Key, g.Count(), top.PhaseIndex, top.Success ? "Kill" : top.Phase);
+                var top = g.OrderByDescending(p => p.Progress).ThenBy(p => p.Hp).First();
+                return new ProgNightBest(g.Key, g.Count(), top.Progress, top.Label);
             })
             .ToList();
 
@@ -511,20 +583,26 @@ public class RecapService
 
         var topAttendees = participants
             .GroupBy(x => x.AccountName)
-            .Select(g => new HtcmAttendee(g.Key, g.Select(x => nightById[x.EncounterId]).Distinct().Count(), g.Count()))
+            .Select(g => new ProgAttendee(g.Key, g.Select(x => nightById[x.EncounterId]).Distinct().Count(), g.Count()))
             .OrderByDescending(a => a.Nights)
             .ThenByDescending(a => a.Pulls)
             .Take(5)
             .ToList();
 
-        // Mechanic hall of shame: the squad's most common failures and who led each one
-        var shameMechanics = HtcmProgService.TrackedMechanics.Where(m => m != "Debilitated").ToList();
-        var mechanicEvents = (await _db.MechanicEvents
-                .Where(m => pullIds.Contains(m.EncounterId) && m.PlayerId != null && shameMechanics.Contains(m.MechanicName))
+        // Mechanic hall of shame: the squad's most common failures and who led each one.
+        // HTCM uses the curated tracked list; other bosses use every boss mechanic.
+        var htcmShame = HtcmProgService.TrackedMechanics.Where(m => m != "Debilitated").ToList();
+        var mechanicQuery = _db.MechanicEvents
+            .Where(m => pullIds.Contains(m.EncounterId) && m.PlayerId != null);
+        if (isHtcm)
+        {
+            mechanicQuery = mechanicQuery.Where(m => htcmShame.Contains(m.MechanicName));
+        }
+        var mechanicEvents = (await mechanicQuery
                 .InnerJoin(_db.Players, (m, p) => m.PlayerId == p.Id,
                     (m, p) => new { m.MechanicName, m.MechanicFullName, p.AccountName })
                 .ToListAsync(ct))
-            .Where(x => includedAccounts.Contains(x.AccountName))
+            .Where(x => includedAccounts.Contains(x.AccountName) && !NonBossMechanics.Contains(x.MechanicName))
             .ToList();
 
         var mechanicShame = mechanicEvents
@@ -533,26 +611,43 @@ public class RecapService
             {
                 var top = g.GroupBy(x => x.AccountName).OrderByDescending(p => p.Count()).First();
                 var name = g.Select(x => x.MechanicFullName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? g.Key;
-                return new HtcmMechanicShame(name, g.Count(), top.Key, top.Count());
+                return new ProgMechanicShame(name, g.Count(), top.Key, top.Count());
             })
             .OrderByDescending(m => m.SquadTotal)
             .Take(3)
             .ToList();
 
-        return new HtcmYearRecap(
+        return new ProgYearRecap(
+            Key: boss.Key,
+            BossName: boss.BossName,
+            ChapterTitle: boss.ChapterTitle,
+            ChapterSubtitle: boss.ChapterSubtitle,
+            Theme: boss.Theme,
+            KillLine: boss.KillLine,
+            ShameLead: boss.ShameLead,
             TotalPulls: pulls.Count,
             Nights: nightlyBest.Count,
             Hours: pulls.Sum(p => (long)p.DurationMs) / 3600000.0,
             Killed: killIndex >= 0,
             FirstKillDate: killIndex >= 0 ? pulls[killIndex].Night : null,
-            BestPhase: best.Success ? "Kill" : best.Phase,
-            BestBossHpRemaining: best.BossHealthPercentRemaining ?? 100,
+            BestPhase: isHtcm ? best.Label : null,
+            BestBossHpRemaining: best.Hp,
             BestPullDate: best.Night,
             Milestones: milestones,
             NightlyBest: nightlyBest,
+            ChartGuides: isHtcm ? HtcmGuides : DecimaGuides,
             TopAttendees: topAttendees,
             MechanicShame: mechanicShame);
     }
+
+    private record ProgBoss(
+        string Key,
+        string BossName,
+        string ChapterTitle,
+        string ChapterSubtitle,
+        string Theme,
+        string KillLine,
+        string ShameLead);
 
     /// <summary>
     /// Years with a recap available to everyone: completed years, plus the current year
@@ -675,7 +770,7 @@ public record YearlyRecap(
     List<RecapFirstKill>? FirstKills = null,
     RecapYearComparison? PreviousYear = null,
     List<RecapAward>? Awards = null,
-    HtcmYearRecap? Htcm = null
+    ProgYearRecap? Prog = null
 );
 
 public record BossKillStat(string BossName, bool IsCM, int Kills);

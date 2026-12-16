@@ -11,7 +11,12 @@
 
 <PageTitle>GW2 Raid Stats - @Year Recap</PageTitle>
 
-@if (_loading)
+@if (_classic)
+{
+    @* Years before 2026 keep the original recap *@
+    <RecapClassic Year="Year" />
+}
+else if (_loading)
 {
     <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
     <MudStack AlignItems="AlignItems.Center" Class="mt-8">
@@ -225,21 +230,21 @@ else
             <div class="stat-label">minutes of pure suffering</div>
         </text>,
 
-        SlideKind.HtcmOverview => @<text>
-            <div class="lead">Harvest Temple Challenge Mote</div>
-            <div class="big-number" data-count="@_recap!.Htcm!.TotalPulls"></div>
-            <div class="stat-label">pulls into the void</div>
+        SlideKind.ProgOverview => @<text>
+            <div class="lead">@_recap!.Prog!.BossName</div>
+            <div class="big-number" data-count="@_recap.Prog.TotalPulls"></div>
+            <div class="stat-label">@(_recap.Prog.Key == "htcm" ? "pulls into the void" : "pulls into the storm")</div>
             <div class="split fade-in d4">
-                <div><div class="mid-number" data-count="@_recap.Htcm.Nights" data-delay="900"></div><div class="stat-label">prog nights</div></div>
-                <div><div class="mid-number" data-count="@Inv(_recap.Htcm.Hours)" data-format="f1" data-delay="900"></div><div class="stat-label">hours</div></div>
+                <div><div class="mid-number" data-count="@_recap.Prog.Nights" data-delay="900"></div><div class="stat-label">prog nights</div></div>
+                <div><div class="mid-number" data-count="@Inv(_recap.Prog.Hours)" data-format="f1" data-delay="900"></div><div class="stat-label">hours</div></div>
             </div>
         </text>,
 
-        SlideKind.HtcmJourney => @<text>
-            <div class="lead">The road through the void</div>
+        SlideKind.ProgJourney => @<text>
+            <div class="lead">@(_recap!.Prog!.Key == "htcm" ? "The road through the void" : "The road through the storm")</div>
             <div class="journey">
                 @{ var i = 0; }
-                @foreach (var m in _recap!.Htcm!.Milestones)
+                @foreach (var m in _recap!.Prog!.Milestones)
                 {
                     var isKill = m.Name == "KILL";
                     <div class="journey-node @(isKill ? "kill" : "")" style="animation-delay: @(0.3 + i++ * 0.3)s">
@@ -257,43 +262,50 @@ else
             </div>
         </text>,
 
-        SlideKind.HtcmNights => RenderHtcmNights(),
+        SlideKind.ProgNights => RenderProgNights(),
 
-        SlideKind.HtcmBest => @<text>
-            @if (_recap!.Htcm!.Killed)
+        SlideKind.ProgBest => @<text>
+            @if (_recap!.Prog!.Killed)
             {
-                <div class="lead">And then, on @_recap.Htcm.FirstKillDate!.Value.ToString("MMMM d", CultureInfo.InvariantCulture)...</div>
+                <div class="lead">And then, on @_recap.Prog.FirstKillDate!.Value.ToString("MMMM d", CultureInfo.InvariantCulture)...</div>
                 <div class="year-title reveal">KILL</div>
-                <div class="sub fade-in d6">Soo-Won is down. The void is quiet.</div>
+                <div class="sub fade-in d6">@_recap.Prog.KillLine</div>
             }
             else
             {
-                <div class="lead">Your best pull of the year reached</div>
-                <div class="highlight">@_recap.Htcm.BestPhase</div>
-                <div class="big-number" data-count="@Inv(_recap.Htcm.BestBossHpRemaining)" data-format="pct" data-delay="700"></div>
-                <div class="stat-label">boss health remaining on @_recap.Htcm.BestPullDate.ToString("MMMM d", CultureInfo.InvariantCulture)</div>
+                @if (_recap.Prog.BestPhase != null)
+                {
+                    <div class="lead">Your best pull of the year reached</div>
+                    <div class="highlight">@_recap.Prog.BestPhase</div>
+                }
+                else
+                {
+                    <div class="lead">Your best pull of the year left her at</div>
+                }
+                <div class="big-number" data-count="@Inv(_recap.Prog.BestBossHpRemaining)" data-format="pct" data-delay="700"></div>
+                <div class="stat-label">boss health remaining on @_recap.Prog.BestPullDate.ToString("MMMM d", CultureInfo.InvariantCulture)</div>
                 <div class="fun-fact fade-in d6">So close you could taste it. Next year.</div>
             }
         </text>,
 
-        SlideKind.HtcmCrew => @<text>
-            <div class="lead">The void-walkers who never gave up</div>
+        SlideKind.ProgCrew => @<text>
+            <div class="lead">@(_recap!.Prog!.Key == "htcm" ? "The void-walkers who never gave up" : "The storm-chasers who never gave up")</div>
             <div class="rank-list">
-                @foreach (var a in _recap!.Htcm!.TopAttendees)
+                @foreach (var a in _recap!.Prog!.TopAttendees)
                 {
                     <div class="rank-item">
                         <span>@a.AccountName</span>
-                        <span class="rank-value">@a.Nights of @_recap.Htcm.Nights nights · @a.Pulls pulls</span>
+                        <span class="rank-value">@a.Nights of @_recap.Prog.Nights nights · @a.Pulls pulls</span>
                     </div>
                 }
             </div>
         </text>,
 
-        SlideKind.HtcmShame => @<text>
-            <div class="lead">The void's favourite ways to kill you</div>
+        SlideKind.ProgShame => @<text>
+            <div class="lead">@_recap!.Prog!.ShameLead</div>
             <div class="shame-grid">
                 @{ var i = 0; }
-                @foreach (var m in _recap!.Htcm!.MechanicShame)
+                @foreach (var m in _recap!.Prog!.MechanicShame)
                 {
                     <div class="shame-card" style="animation-delay: @(0.3 + i++ * 0.3)s">
                         <div class="shame-total">@m.SquadTotal.ToString("N0")×</div>
@@ -464,22 +476,21 @@ else
         <div class="sub fade-in d6">Finally down on @hw.Date.ToString("MMMM d", CultureInfo.InvariantCulture). Worth it.</div>
     };
 
-    private RenderFragment RenderHtcmNights() => __builder =>
+    private RenderFragment RenderProgNights() => __builder =>
     {
-        var nights = _recap!.Htcm!.NightlyBest;
-        var guides = new (string Label, int Index)[] { ("Kralkatorrik", 400), ("Zhaitan", 700), ("Soo-Won", 800), ("Kill", 1000) };
-        <div class="lead">Furthest phase reached, night by night</div>
+        var nights = _recap!.Prog!.NightlyBest;
+        <div class="lead">@(_recap.Prog.Key == "htcm" ? "Furthest phase reached, night by night" : "Best pull, night by night")</div>
         <div class="bar-chart">
-            @foreach (var g in guides)
+            @foreach (var g in _recap.Prog.ChartGuides)
             {
-                <div class="guide" style="bottom: @(g.Index / 10.0)%"><span>@g.Label</span></div>
+                <div class="guide" style="bottom: @Inv(g.ProgressPct)%"><span>@g.Label</span></div>
             }
             @{ var i = 0; }
             @foreach (var n in nights)
             {
-                <div class="bar-slot" title="@n.Date.ToString("MMM d", CultureInfo.InvariantCulture): @n.BestPhase (@n.Pulls pulls)">
-                    <div class="bar @(n.BestPhaseIndex >= 1000 ? "kill" : "")"
-                         style="height: @(Math.Min(100, n.BestPhaseIndex / 10.0))%; animation-delay: @(0.2 + i++ * 0.04)s"></div>
+                <div class="bar-slot" title="@n.Date.ToString("MMM d", CultureInfo.InvariantCulture): @n.Label (@n.Pulls pulls)">
+                    <div class="bar @(n.ProgressPct >= 100 ? "kill" : "")"
+                         style="height: @Inv(Math.Min(100, n.ProgressPct))%; animation-delay: @Inv(0.2 + i++ * 0.04)s"></div>
                 </div>
             }
         </div>
@@ -536,10 +547,12 @@ else
                 <div><div class="finale-num">@_recap.TotalDeaths.ToString("N0")</div><div class="finale-label">deaths</div></div>
                 <div><div class="finale-num">@(_recap.FirstKills?.Count(f => f.IsFirstEver) ?? 0)</div><div class="finale-label">first-ever kills</div></div>
             </div>
-            @if (_recap.Htcm != null)
+            @if (_recap.Prog != null)
             {
+                var p = _recap.Prog;
+                var best = p.BestPhase != null ? $"{p.BestPhase}, {p.BestBossHpRemaining:F1}%" : $"{p.BestBossHpRemaining:F1}% HP";
                 <div class="finale-htcm">
-                    🌀 HTCM: @(_recap.Htcm.Killed ? "KILLED" : $"best pull {_recap.Htcm.BestPhase}, {_recap.Htcm.BestBossHpRemaining:F1}%") · @_recap.Htcm.TotalPulls pulls
+                    @(p.Key == "htcm" ? "🌀" : "⛈️") @p.BossName: @(p.Killed ? "KILLED" : $"best pull {best}") · @p.TotalPulls pulls
                 </div>
             }
             @if (highlights.Count > 0)
@@ -573,6 +586,12 @@ else
     private System.Timers.Timer? _autoAdvanceTimer;
     private DotNetObjectReference<Recap>? _dotNetRef;
     private ElementReference _stageRef;
+    private bool _classic;
+    private bool _keyboardActive;
+    private (int Year, bool Preview) _loadedKey;
+
+    // Years before this keep the original recap on the public page
+    private const int FirstWrappedYear = 2026;
 
     private bool IsPreviewRoute => Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("recap-preview", StringComparison.OrdinalIgnoreCase);
 
@@ -595,15 +614,44 @@ else
         }
 
         await LoadAvailableYearsAsync();
-        await LoadRecapAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Year == 0)
+        {
+            // The hidden preview route opens on the current (unpublished) year
+            Year = IsPreviewRoute ? DateTime.Now.Year
+                : _availableYears.Count > 0 ? _availableYears.First() : DateTime.Now.Year - 1;
+        }
+
+        // Reload whenever the URL's year (or route) changes, including browser back/forward
+        var key = (Year, IsPreviewRoute);
+        if (key == _loadedKey) return;
+        _loadedKey = key;
+
+        // Published years before 2026 keep the original recap; the preview route always shows the new one
+        _classic = !IsPreviewRoute && Year < FirstWrappedYear;
+        if (!_classic)
+        {
+            await LoadRecapAsync();
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        // The classic recap registers its own keyboard handler while it's shown
+        if (_classic)
         {
-            _dotNetRef = DotNetObjectReference.Create(this);
+            _keyboardActive = false;
+            return;
+        }
+
+        if (!_keyboardActive)
+        {
+            _dotNetRef ??= DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("recapKeyboardHandler.init", _dotNetRef);
+            _keyboardActive = true;
         }
 
         // Run the slide's entrance effects once each time a new slide is shown
@@ -702,12 +750,15 @@ else
         StopAutoAdvanceTimer();
         if (_dotNetRef != null)
         {
-            try
+            if (_keyboardActive)
             {
-                await JS.InvokeVoidAsync("recapKeyboardHandler.dispose");
-            }
-            catch (JSDisconnectedException)
-            {
+                try
+                {
+                    await JS.InvokeVoidAsync("recapKeyboardHandler.dispose");
+                }
+                catch (JSDisconnectedException)
+                {
+                }
             }
             _dotNetRef.Dispose();
         }
@@ -722,13 +773,6 @@ else
         catch
         {
             _availableYears = new();
-        }
-
-        if (Year == 0)
-        {
-            // The hidden preview route opens on the current (unpublished) year
-            Year = IsPreviewRoute ? DateTime.Now.Year
-                : _availableYears.Count > 0 ? _availableYears.First() : DateTime.Now.Year - 1;
         }
     }
 
@@ -789,11 +833,10 @@ else
         }
     }
 
-    private async Task OnYearChanged(int newYear)
+    private void OnYearChanged(int newYear)
     {
-        Year = newYear;
-        Navigation.NavigateTo(IsPreviewRoute ? $"/recap-preview/{Year}" : $"/recap/{Year}");
-        await LoadRecapAsync();
+        // OnParametersSetAsync loads the new year (and picks classic vs new) from the URL
+        Navigation.NavigateTo(IsPreviewRoute ? $"/recap-preview/{newYear}" : $"/recap/{newYear}");
     }
 
     // ----- Slide deck -----
@@ -803,7 +846,7 @@ else
         Intro, Chapter,
         Encounters, Hours, Calendar, BiggestNight, VsLastYear,
         FirstEvers, HardestWon, MostKilled, Nemesis, MostAttempted, LongestFight,
-        HtcmOverview, HtcmJourney, HtcmNights, HtcmBest, HtcmCrew, HtcmShame,
+        ProgOverview, ProgJourney, ProgNights, ProgBest, ProgCrew, ProgShame,
         Classes, TopDps, Damage, Breakbar, DamageTaken, Deaths,
         Award, HallOfFame, Finale
     }
@@ -821,6 +864,7 @@ else
 
     private static readonly string[] GoldConfetti = { "#fbbf24", "#f59e0b", "#fde68a", "#ffffff" };
     private static readonly string[] VoidConfetti = { "#a78bfa", "#22d3ee", "#f0abfc", "#ffffff" };
+    private static readonly string[] StormConfetti = { "#38bdf8", "#e0f2fe", "#facc15", "#ffffff" };
 
     /// <summary>
     /// Builds the slide deck from whatever data the year has. Slides (and whole chapters)
@@ -863,19 +907,19 @@ else
         if (r.LongestFight != null) storySlides.Add(new(SlideKind.LongestFight, story, "The Journey"));
         Chapter(story, "The Journey", "Firsts, nemeses and grudges", storySlides);
 
-        // 3. HTCM
-        if (r.Htcm != null)
+        // 3. The year's progression boss (HTCM in 2026, Godsquall Decima in 2025)
+        if (r.Prog != null)
         {
-            const string v = "void";
-            const string name = "Into the Void";
-            var htcm = new List<SlideDef> { new(SlideKind.HtcmOverview, v, name) };
-            if (r.Htcm.Milestones.Count > 0) htcm.Add(new(SlideKind.HtcmJourney, v, name));
-            if (r.Htcm.NightlyBest.Count >= 2) htcm.Add(new(SlideKind.HtcmNights, v, name));
-            htcm.Add(new(SlideKind.HtcmBest, v, name,
-                Confetti: r.Htcm.Killed ? new(260, 900, VoidConfetti) : null));
-            if (r.Htcm.TopAttendees.Count > 0) htcm.Add(new(SlideKind.HtcmCrew, v, name));
-            if (r.Htcm.MechanicShame.Count > 0) htcm.Add(new(SlideKind.HtcmShame, v, name));
-            Chapter(v, name, "Harvest Temple CM: the prog", htcm);
+            var v = r.Prog.Theme;
+            var name = r.Prog.ChapterTitle;
+            var prog = new List<SlideDef> { new(SlideKind.ProgOverview, v, name) };
+            if (r.Prog.Milestones.Count > 0) prog.Add(new(SlideKind.ProgJourney, v, name));
+            if (r.Prog.NightlyBest.Count >= 2) prog.Add(new(SlideKind.ProgNights, v, name));
+            prog.Add(new(SlideKind.ProgBest, v, name,
+                Confetti: r.Prog.Killed ? new(260, 900, v == "void" ? VoidConfetti : StormConfetti) : null));
+            if (r.Prog.TopAttendees.Count > 0) prog.Add(new(SlideKind.ProgCrew, v, name));
+            if (r.Prog.MechanicShame.Count > 0) prog.Add(new(SlideKind.ProgShame, v, name));
+            Chapter(v, name, r.Prog.ChapterSubtitle, prog);
         }
 
         // 4. The Squad
@@ -964,7 +1008,7 @@ else
         List<RecapFirstKillDto>? FirstKills = null,
         RecapYearComparisonDto? PreviousYear = null,
         List<AwardDto>? Awards = null,
-        HtcmYearRecapDto? Htcm = null
+        ProgYearRecapDto? Prog = null
     );
 
     public record BossKillStatDto(string BossName, bool IsCM, int Kills);
@@ -983,21 +1027,30 @@ else
     public record RecapFirstKillDto(string BossName, bool IsCM, DateTime Date, int WipesBefore, bool IsFirstEver);
     public record RecapYearComparisonDto(int Year, int TotalEncounters, int TotalKills, double HoursRaided, int RaidNights, int TotalDeaths, int UniqueRaiders);
     public record AwardDto(string Title, string Emoji, string Flavor, bool IsPositive, string Winner, string Value, string? RunnerUp, string? RunnerUpValue);
-    public record HtcmYearRecapDto(
+    public record ProgYearRecapDto(
+        string Key,
+        string BossName,
+        string ChapterTitle,
+        string ChapterSubtitle,
+        string Theme,
+        string KillLine,
+        string ShameLead,
         int TotalPulls,
         int Nights,
         double Hours,
         bool Killed,
         DateTime? FirstKillDate,
-        string BestPhase,
+        string? BestPhase,
         decimal BestBossHpRemaining,
         DateTime BestPullDate,
-        List<HtcmMilestoneDto> Milestones,
-        List<HtcmNightBestDto> NightlyBest,
-        List<HtcmAttendeeDto> TopAttendees,
-        List<HtcmMechanicShameDto> MechanicShame);
-    public record HtcmMilestoneDto(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
-    public record HtcmNightBestDto(DateTime Date, int Pulls, int BestPhaseIndex, string BestPhase);
-    public record HtcmAttendeeDto(string AccountName, int Nights, int Pulls);
-    public record HtcmMechanicShameDto(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
+        List<ProgMilestoneDto> Milestones,
+        List<ProgNightBestDto> NightlyBest,
+        List<ProgChartGuideDto> ChartGuides,
+        List<ProgAttendeeDto> TopAttendees,
+        List<ProgMechanicShameDto> MechanicShame);
+    public record ProgMilestoneDto(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
+    public record ProgNightBestDto(DateTime Date, int Pulls, double ProgressPct, string Label);
+    public record ProgChartGuideDto(string Label, double ProgressPct);
+    public record ProgAttendeeDto(string AccountName, int Nights, int Pulls);
+    public record ProgMechanicShameDto(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
 }

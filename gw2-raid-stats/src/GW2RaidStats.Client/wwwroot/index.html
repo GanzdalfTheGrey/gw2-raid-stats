@@ -53,6 +53,7 @@
             dotNetRef: null,
             handler: null,
             init: function (dotNetRef) {
+                this.dispose(); // only one recap view listens at a time
                 this.dotNetRef = dotNetRef;
                 this.handler = (e) => {
                     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') {

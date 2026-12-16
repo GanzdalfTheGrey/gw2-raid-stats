@@ -351,24 +351,36 @@ public record RecapAward(
     string? RunnerUp,
     string? RunnerUpValue);
 
-public record HtcmYearRecap(
+/// <summary>The guild's journey on the year's progression CM (HTCM, Godsquall Decima, ...).</summary>
+public record ProgYearRecap(
+    string Key,
+    string BossName,
+    string ChapterTitle,
+    string ChapterSubtitle,
+    string Theme,
+    string KillLine,
+    string ShameLead,
     int TotalPulls,
     int Nights,
     double Hours,
     bool Killed,
     DateTime? FirstKillDate,
-    string BestPhase,
+    string? BestPhase,
     decimal BestBossHpRemaining,
     DateTime BestPullDate,
-    List<HtcmMilestone> Milestones,
-    List<HtcmNightBest> NightlyBest,
-    List<HtcmAttendee> TopAttendees,
-    List<HtcmMechanicShame> MechanicShame);
+    List<ProgMilestone> Milestones,
+    List<ProgNightBest> NightlyBest,
+    List<ProgChartGuide> ChartGuides,
+    List<ProgAttendee> TopAttendees,
+    List<ProgMechanicShame> MechanicShame);
 
-public record HtcmMilestone(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
+public record ProgMilestone(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
 
-public record HtcmNightBest(DateTime Date, int Pulls, int BestPhaseIndex, string BestPhase);
+/// <summary>Best pull of one night. ProgressPct is 0-100, where 100 is a kill.</summary>
+public record ProgNightBest(DateTime Date, int Pulls, double ProgressPct, string Label);
 
-public record HtcmAttendee(string AccountName, int Nights, int Pulls);
+public record ProgChartGuide(string Label, double ProgressPct);
 
-public record HtcmMechanicShame(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
+public record ProgAttendee(string AccountName, int Nights, int Pulls);
+
+public record ProgMechanicShame(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
