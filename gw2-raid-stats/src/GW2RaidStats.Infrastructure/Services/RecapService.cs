@@ -301,6 +301,7 @@ public class RecapService
 
         var previousYear = await GetYearComparisonAsync(year - 1, playerIds, ignoredBosses, ct);
         var prog = await GetProgYearRecapAsync(year, yearStart, yearEnd, includedAccounts, ct);
+        var toots = await GetTootsAsync(yearStart, yearEnd, playerIds, ct);
 
         return new YearlyRecap(
             Year: year,
@@ -342,8 +343,56 @@ public class RecapService
             FirstKills: RecapStoryBuilder.BuildFirstKills(encounters, killedBeforeYear),
             PreviousYear: previousYear,
             Awards: awards,
-            Prog: prog
+            Prog: prog,
+            Toots: toots
         );
+    }
+
+    /// <summary>
+    /// The year's record toots (see <see cref="RecapStoryBuilder.BuildToots"/>). Reads every
+    /// guild kill up to the end of the year, since earlier years set the records to beat.
+    /// </summary>
+    private async Task<RecapToots?> GetTootsAsync(
+        DateTimeOffset yearStart, DateTimeOffset yearEnd, List<Guid> playerIds, CancellationToken ct)
+    {
+        var kills = (await _db.PlayerEncounters
+                .Where(pe => playerIds.Contains(pe.PlayerId))
+                .InnerJoin(_db.Encounters, (pe, e) => pe.EncounterId == e.Id, (pe, e) => new { pe, e })
+                .Where(x => x.e.Success && x.e.EncounterTime < yearEnd)
+                .InnerJoin(_db.Players, (x, p) => x.pe.PlayerId == p.Id, (x, p) => new
+                {
+                    x.e.TriggerId,
+                    x.e.IsCM,
+                    x.e.BossName,
+                    x.e.EncounterTime,
+                    p.AccountName,
+                    x.pe.Dps,
+                    x.pe.QuicknessGeneration,
+                    x.pe.AlacracityGeneration,
+                    x.pe.HealingPowerStat
+                })
+                .ToListAsync(ct))
+            .Where(k => LeaderboardService.IsLeaderboardEncounter(k.BossName))
+            .Select(k => new RecapKillRow(
+                k.TriggerId,
+                k.IsCM,
+                HtcmProgService.GetSessionDate(k.EncounterTime),
+                k.AccountName,
+                k.Dps,
+                (k.QuicknessGeneration ?? 0) >= LeaderboardService.BoonSupportThreshold
+                    || (k.AlacracityGeneration ?? 0) >= LeaderboardService.BoonSupportThreshold,
+                k.HealingPowerStat >= LeaderboardService.HealerStatThreshold))
+            .ToList();
+
+        var patchStarts = (await _db.LeaderboardPatches
+                .Where(p => p.StartDate < yearEnd)
+                .Select(p => p.StartDate)
+                .ToListAsync(ct))
+            .Select(HtcmProgService.GetSessionDate)
+            .ToList();
+
+        return RecapStoryBuilder.BuildToots(kills,
+            HtcmProgService.GetSessionDate(yearStart), HtcmProgService.GetSessionDate(yearEnd.AddTicks(-1)), patchStarts);
     }
 
     private async Task<(List<FunStatAchievement> Achievements, List<RecapAward> Awards)> GetFunStatsAchievementsAsync(
@@ -865,7 +914,8 @@ public record YearlyRecap(
     List<RecapFirstKill>? FirstKills = null,
     RecapYearComparison? PreviousYear = null,
     List<RecapAward>? Awards = null,
-    ProgYearRecap? Prog = null
+    ProgYearRecap? Prog = null,
+    RecapToots? Toots = null
 );
 
 public record BossKillStat(string BossName, bool IsCM, int Kills);

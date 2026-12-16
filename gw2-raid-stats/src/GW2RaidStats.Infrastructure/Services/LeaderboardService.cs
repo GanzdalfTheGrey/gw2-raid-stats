@@ -12,10 +12,10 @@ public class LeaderboardService
     private readonly IncludedPlayerService _includedPlayerService;
 
     // Threshold for considering someone a boon support (generation % to squad)
-    private const decimal BoonSupportThreshold = 10m;
+    internal const decimal BoonSupportThreshold = 10m;
 
     // Threshold for considering someone a healer (healing power stat > 0 means they have healing gear)
-    private const int HealerStatThreshold = 1;
+    internal const int HealerStatThreshold = 1;
 
     // Filter out incomplete "late start" encounters
     private const string LateStartFilter = "Late start";
@@ -29,6 +29,11 @@ public class LeaderboardService
         "Harvest Temple",                            // Harvest Temple (EoD)
         "Captain Mai Trin", "Echo of Scarlet Briar" // Aetherblade Hideout
     ];
+
+    /// <summary>Whether an encounter counts for the leaderboards (not a late start or non-boss event).</summary>
+    internal static bool IsLeaderboardEncounter(string bossName) =>
+        !bossName.Contains(LateStartFilter)
+        && (AlwaysAllowedEncounters.Any(a => bossName.Contains(a)) || !IgnoredEncounters.Any(i => bossName.Contains(i)));
 
     // Display name for non-included players (pugs)
     private const string PugDisplayName = "Pug";

@@ -367,6 +367,24 @@ else
             </div>
         </text>,
 
+        SlideKind.Toots => @<text>
+            <div class="lead">📯 TOOT TOOT 📯</div>
+            <div class="big-number" data-count="@_recap!.Toots!.Total"></div>
+            <div class="stat-label">record toots this year</div>
+            <div class="split fade-in d4">
+                <div><div class="mid-number" data-count="@_recap.Toots.Dps" data-delay="900"></div><div class="stat-label">DPS</div></div>
+                <div><div class="mid-number" data-count="@_recap.Toots.BoonDps" data-delay="900"></div><div class="stat-label">Boon DPS</div></div>
+                <div><div class="mid-number" data-count="@_recap.Toots.HealerDps" data-delay="900"></div><div class="stat-label">Healer DPS</div></div>
+            </div>
+            @if (_recap.Toots.TopTooters.FirstOrDefault() is { } champ)
+            {
+                <div class="fun-fact fade-in d5">
+                    👑 Toot champion: <strong>@champ.AccountName</strong> with @champ.Total toots
+                    (@champ.Dps DPS · @champ.BoonDps Boon DPS · @champ.HealerDps Healer DPS)
+                </div>
+            }
+        </text>,
+
         SlideKind.Damage => RenderTotalWithList("Total damage dealt to bosses", _recap!.TotalDamage, "damage",
             _recap.TopDamagePlayers?.Select(p => (p.AccountName, FormatLarge(p.Damage))).ToList(), "Top damage dealers", false),
 
@@ -878,7 +896,7 @@ else
         Encounters, Hours, Calendar, BiggestNight, VsLastYear,
         FirstEvers, HardestWon, MostKilled, Nemesis, MostAttempted, LongestFight,
         ProgOverview, ProgJourney, ProgNights, ProgBest, ProgCrew, ProgShame,
-        Classes, TopDps, Damage, Breakbar, DamageTaken, Deaths,
+        Classes, TopDps, Toots, Damage, Breakbar, DamageTaken, Deaths,
         Award, HallOfFame, Finale
     }
 
@@ -958,6 +976,7 @@ else
         var squadSlides = new List<SlideDef>();
         if (r.FavoriteBaseClass != null) squadSlides.Add(new(SlideKind.Classes, squad, "The Squad"));
         if (r.TopDpsPerformance != null) squadSlides.Add(new(SlideKind.TopDps, squad, "The Squad"));
+        if (r.Toots?.Total > 0) squadSlides.Add(new(SlideKind.Toots, squad, "The Squad"));
         if (r.TotalDamage > 0) squadSlides.Add(new(SlideKind.Damage, squad, "The Squad"));
         if (r.TotalBreakbarDamage > 0) squadSlides.Add(new(SlideKind.Breakbar, squad, "The Squad"));
         if (r.TotalDamageTaken > 0) squadSlides.Add(new(SlideKind.DamageTaken, squad, "The Squad"));
@@ -1039,8 +1058,13 @@ else
         List<RecapFirstKillDto>? FirstKills = null,
         RecapYearComparisonDto? PreviousYear = null,
         List<AwardDto>? Awards = null,
-        ProgYearRecapDto? Prog = null
+        ProgYearRecapDto? Prog = null,
+        TootsDto? Toots = null
     );
+
+    public record TootsDto(int Total, int Dps, int BoonDps, int HealerDps, List<TooterDto> TopTooters);
+
+    public record TooterDto(string AccountName, int Total, int Dps, int BoonDps, int HealerDps);
 
     public record BossKillStatDto(string BossName, bool IsCM, int Kills);
     public record BossWipeStatDto(string BossName, bool IsCM, int Wipes);

@@ -38,6 +38,13 @@ public static class MechanicIcdHelper
         // collapses the double-hit into one occurrence per wave crossed.
         ["ShckWv.H"] = 1000,
 
+        // Pulsing AoEs: EI logs one event per pulse (~520ms) for as long as a player
+        // stands (or lies downed) in them, so one bad moment can count 20-70 times.
+        // A 1s ICD counts each continuous stretch once.
+        ["Dip"] = 1000,               // Dhuum: Lesser Death Mark
+        ["Refl.Jump Shards"] = 1000,  // Matthias: reflected jump shards
+        ["EnvGaze.Strip"] = 1000,     // Temple of Febe: Envious Gaze boon removal
+
         // Add more mechanics as needed...
         // Format: ["MechanicShortName"] = IcdInMilliseconds,
     };

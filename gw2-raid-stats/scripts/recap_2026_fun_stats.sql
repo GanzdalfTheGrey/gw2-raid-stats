@@ -23,23 +23,23 @@ FROM (VALUES
     ('Eye',              'Made Eye Contact',   'Looked straight at Adina''s eye. Repeatedly.',                             false,  7, 22006, '👁️'),
     ('Slash',            'Pinned Down',        'Knocked back or pinned down by Qadim the most.',                            false,  8, 20934, '📌'),
     ('W.Breath',         'Dragon''s Breath',   'Roasted by Qadim''s wyvern fire breath the most.',                         false,  9, 20934, '🔥'),
-    ('Dip',              'Skinny Dipper',      'Took a dip in Dhuum''s AoE. Over and over.',                               false, 10, 19450, '🏊'),
     ('Mess Fix',         'Pied Piper',         'Fixated by Dhuum''s messengers the most. They just love you.',             true,  11, 19450, '📨'),
-    ('Refl.Jump Shards', 'Shard Collector',    'Hit by Matthias''s reflected jump shards more than the rest of the squad combined.', false, 12, 16115, '🪞'),
     ('Sword.Cst',        'Sword in the Stone', 'Swung the conjured greatsword on Conjured Amalgamate more than anyone.',    true,  13, 43974, '⚔️'),
     ('Orb caught',       'Certified Pylon',    'Held down a pylon on Qadim the Peerless and caught the most Critical Mass orbs.', true, 14, 22000, '🔋'),
     ('Got up',           'Comeback Kid',       'Went down and got back up the most on Cardinal Sabir.',                    true,  15, 21964, '🧟'),
     ('FulAura.H',        'Aura Farmer',        'Zapped by Decima''s Fulgent Aura more than anyone.',                       false, 16, 26774, '✨'),
     ('ChorThun.H',       'Thunderstruck',      'Hit by Decima''s Chorus of Thunder twice as often as anyone else.',        false, 17, 26774, '🎸'),
-    ('EnvGaze.Strip',    'Green with Envy',    'Had your boons stripped by Envious Gaze in Temple of Febe. Four times more than anyone else.', false, 18, 25989, '💚')
+    ('EnvGaze.Strip',    'Green with Envy',    'Had your boons stripped by Envious Gaze in Temple of Febe more than everyone else combined.', false, 18, 25989, '💚')
 ) AS v(mechanic_name, display_title, description, is_positive, display_order, trigger_id, emoji)
 ON CONFLICT DO NOTHING;
 
--- Hand-picked: portals aren't in the logs, so Rikka gets the award outright.
+-- Hand-picked: things the logs can't measure as a mechanic.
 INSERT INTO recap_fun_stats
     (id, mechanic_name, display_title, description, is_positive, display_order, is_enabled,
      from_year, to_year, trigger_id, emoji, manual_winner, manual_value, created_at, updated_at)
 VALUES
     (gen_random_uuid(), 'Manual: Portals', 'Resident Rikka', 'Portal service for the whole squad, all year long. Nobody comes close.',
-     true, 19, true, 2026, 2026, NULL, '🌀', 'Rikka.3106', '∞ portals', now(), now())
+     true, 19, true, 2026, 2026, NULL, '🌀', 'Rikka.3106', '∞ portals', now(), now()),
+    (gen_random_uuid(), 'Manual: Peerless DPS', 'Monkey Diff', 'Pumped 24,005 DPS on Qadim the Peerless CM. Nobody else in the guild got within 8,000.',
+     true, 20, true, 2026, 2026, NULL, '🐒', 'MochaBear.8301', '24,005 DPS on Qadim the Peerless CM', now(), now())
 ON CONFLICT DO NOTHING;

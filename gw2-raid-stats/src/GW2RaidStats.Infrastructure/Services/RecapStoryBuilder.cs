@@ -327,6 +327,85 @@ public static class RecapStoryBuilder
             top.Count > 1 ? $"{top[1].Value:N0} fights together" : null);
     }
 
+    // ----- Toots -----
+
+    /// <summary>
+    /// Counts the year's "toots": leaderboard records, the way the Discord bot announces them.
+    /// For each boss and raid night, the night's best in each category (DPS, Boon DPS, Healer
+    /// DPS) toots when it beats the guild's best ever on that boss, or, failing that, the best
+    /// since the balance patch the night falls in. A boss's first ever kill sets the bar
+    /// without tooting.
+    /// </summary>
+    /// <param name="kills">Every guild kill up to the end of the year (earlier years set the bar).</param>
+    /// <param name="patchStarts">Session dates the leaderboard patches start on.</param>
+    public static RecapToots? BuildToots(
+        IReadOnlyList<RecapKillRow> kills, DateTime firstNight, DateTime lastNight, IReadOnlyList<DateTime> patchStarts)
+    {
+        var categories = new (string Name, Func<RecapKillRow, bool> Counts)[]
+        {
+            ("DPS", _ => true),
+            ("Boon DPS", k => k.IsBoonSupport),
+            ("Healer DPS", k => k.IsBoonSupport && k.HasHealingGear),
+        };
+        var patches = patchStarts.OrderBy(d => d).ToList();
+        DateTime? PatchOf(DateTime night) => patches.LastOrDefault(p => p <= night) is var p && p != default ? p : null;
+
+        var counts = categories.ToDictionary(c => c.Name, _ => 0);
+        var byPlayer = new Dictionary<string, Dictionary<string, int>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var boss in kills.GroupBy(k => (k.TriggerId, k.IsCM)))
+        {
+            var nights = boss.GroupBy(k => k.Night).OrderBy(g => g.Key).ToList();
+            foreach (var (name, countsFor) in categories)
+            {
+                int? best = null;
+                var patchBest = new Dictionary<DateTime, int>();
+                foreach (var night in nights)
+                {
+                    var top = night.Where(countsFor).MaxBy(k => k.Dps);
+                    if (top == null) continue;
+
+                    var inYear = night.Key >= firstNight && night.Key <= lastNight;
+                    var patch = PatchOf(night.Key);
+                    var tooted = false;
+                    if (best == null || top.Dps > best)
+                    {
+                        tooted = best != null;
+                        best = top.Dps;
+                    }
+                    else if (patch.HasValue && (!patchBest.TryGetValue(patch.Value, out var pb) || top.Dps > pb))
+                    {
+                        tooted = true;
+                    }
+                    if (patch.HasValue)
+                    {
+                        patchBest[patch.Value] = Math.Max(patchBest.GetValueOrDefault(patch.Value), top.Dps);
+                    }
+
+                    if (tooted && inYear)
+                    {
+                        counts[name]++;
+                        if (!byPlayer.TryGetValue(top.AccountName, out var mine))
+                        {
+                            byPlayer[top.AccountName] = mine = categories.ToDictionary(c => c.Name, _ => 0);
+                        }
+                        mine[name]++;
+                    }
+                }
+            }
+        }
+
+        var total = counts.Values.Sum();
+        if (total == 0) return null;
+
+        var tooters = byPlayer
+            .Select(p => new RecapTooter(p.Key, p.Value.Values.Sum(), p.Value["DPS"], p.Value["Boon DPS"], p.Value["Healer DPS"]))
+            .OrderByDescending(t => t.Total)
+            .Take(5)
+            .ToList();
+        return new RecapToots(total, counts["DPS"], counts["Boon DPS"], counts["Healer DPS"], tooters);
+    }
+
     // ----- Helpers -----
 
     public static string BossLabel(string bossName, bool isCM, bool isLegendaryCM) =>
@@ -347,6 +426,14 @@ public static class RecapStoryBuilder
         _ => value.ToString("N0")
     };
 }
+
+/// <summary>One player's numbers in one kill, for counting toots.</summary>
+public record RecapKillRow(int TriggerId, bool IsCM, DateTime Night, string AccountName, int Dps,
+    bool IsBoonSupport, bool HasHealingGear);
+
+public record RecapToots(int Total, int Dps, int BoonDps, int HealerDps, List<RecapTooter> TopTooters);
+
+public record RecapTooter(string AccountName, int Total, int Dps, int BoonDps, int HealerDps);
 
 public record RecapRaidDay(DateTime Date, int Encounters, int Kills);
 
