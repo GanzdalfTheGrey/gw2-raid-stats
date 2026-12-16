@@ -39,9 +39,20 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Serve Blazor WebAssembly static files
+// Serve Blazor WebAssembly static files.
+// The app's own files (index.html, css, js) keep the same URL across deploys, so tell browsers
+// and Cloudflare to revalidate them (cheap: ETag -> 304) instead of serving a stale copy.
+// _framework/ is left alone: Blazor checks those files against blazor.boot.json itself.
+static void NoCacheAppFiles(Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext ctx)
+{
+    if (!ctx.Context.Request.Path.StartsWithSegments("/_framework"))
+    {
+        ctx.Context.Response.Headers.CacheControl = "no-cache";
+    }
+}
+
 app.UseBlazorFrameworkFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = NoCacheAppFiles });
 
 // Serve HTML reports from storage
 var storageOptions = app.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
@@ -71,6 +82,6 @@ app.UseRouting();
 app.MapControllers();
 
 // Fallback to index.html for Blazor routing
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", new StaticFileOptions { OnPrepareResponse = NoCacheAppFiles });
 
 app.Run();
