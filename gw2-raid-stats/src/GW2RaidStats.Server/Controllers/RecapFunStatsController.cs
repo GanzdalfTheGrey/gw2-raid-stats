@@ -15,12 +15,12 @@ public class RecapFunStatsController : ControllerBase
     }
 
     /// <summary>
-    /// Get all available mechanics from the database
+    /// Get all available mechanics (per boss) from the database, optionally for one year
     /// </summary>
     [HttpGet("available-mechanics")]
-    public async Task<ActionResult<List<AvailableMechanic>>> GetAvailableMechanics(CancellationToken ct)
+    public async Task<ActionResult<List<AvailableMechanic>>> GetAvailableMechanics([FromQuery] int? year, CancellationToken ct)
     {
-        var mechanics = await _funStatsService.GetAvailableMechanicsAsync(ct);
+        var mechanics = await _funStatsService.GetAvailableMechanicsAsync(year, ct);
         return Ok(mechanics);
     }
 
@@ -47,6 +47,10 @@ public class RecapFunStatsController : ControllerBase
             request.DisplayTitle,
             request.Description,
             request.IsPositive,
+            request.FromYear,
+            request.ToYear,
+            request.TriggerId,
+            request.Emoji,
             ct);
 
         return Ok(result);
@@ -67,6 +71,11 @@ public class RecapFunStatsController : ControllerBase
             request.Description,
             request.IsPositive,
             request.IsEnabled,
+            request.FromYear,
+            request.ToYear,
+            request.Emoji,
+            request.ManualWinner,
+            request.ManualValue,
             ct);
 
         if (!updated)
@@ -108,14 +117,23 @@ public record AddFunStatRequest(
     string MechanicName,
     string DisplayTitle,
     string? Description,
-    bool IsPositive
+    bool IsPositive,
+    int? FromYear = null,
+    int? ToYear = null,
+    int? TriggerId = null,
+    string? Emoji = null
 );
 
 public record UpdateFunStatRequest(
     string DisplayTitle,
     string? Description,
     bool IsPositive,
-    bool IsEnabled
+    bool IsEnabled,
+    int? FromYear = null,
+    int? ToYear = null,
+    string? Emoji = null,
+    string? ManualWinner = null,
+    string? ManualValue = null
 );
 
 public record UpdateOrderRequest(List<Guid> OrderedIds);

@@ -9,7 +9,21 @@
 
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
     Add fun achievement titles for mechanics in the yearly recap. For example, "Oil Connoisseur" for players who got hit by the most Deimos oils.
+    Each recap year has its own lineup, so changing one year never changes another.
 </MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="mb-4">
+    <MudSelect T="int" Value="_lineupYear" ValueChanged="OnLineupYearChanged" Label="Recap year" Dense="true"
+               Variant="Variant.Outlined" Style="max-width: 160px;">
+        @foreach (var y in _lineupYears)
+        {
+            <MudSelectItem Value="y">@y</MudSelectItem>
+        }
+    </MudSelect>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        @LineupStats.Count stats in the @_lineupYear lineup. Mechanic counts below are for @_lineupYear.
+    </MudText>
+</MudStack>
 
 <MudGrid>
     <MudItem xs="12">
@@ -56,7 +70,7 @@
                                      Label="Select Mechanic"
                                      @bind-Value="_selectedMechanic"
                                      SearchFunc="SearchMechanics"
-                                     ToStringFunc="@(m => m == null ? "" : $"{m.MechanicName} ({m.Count:N0})")"
+                                     ToStringFunc="@(m => m == null ? "" : $"{m.MechanicName} · {m.BossName} ({m.Count:N0})")"
                                      Variant="Variant.Outlined"
                                      Dense="true"
                                      ResetValueOnEmptyText="true"
@@ -64,7 +78,7 @@
                                      CoerceValue="false">
                         <ItemTemplate Context="mechanic">
                             <MudStack Spacing="0">
-                                <MudText Typo="Typo.body1">@mechanic.MechanicName</MudText>
+                                <MudText Typo="Typo.body1">@mechanic.MechanicName <span style="opacity: 0.7;">· @mechanic.BossName</span></MudText>
                                 @if (!string.IsNullOrEmpty(mechanic.MechanicFullName))
                                 {
                                     <MudText Typo="Typo.caption" Color="Color.Secondary">@mechanic.MechanicFullName</MudText>
@@ -74,14 +88,21 @@
                         </ItemTemplate>
                     </MudAutocomplete>
                 </MudItem>
-                <MudItem xs="12" md="3">
+                <MudItem xs="12" md="2">
                     <MudTextField @bind-Value="_displayTitle"
                                   Label="Display Title"
                                   Placeholder="e.g., Oil Connoisseur"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense" />
                 </MudItem>
-                <MudItem xs="12" md="3">
+                <MudItem xs="4" md="1">
+                    <MudTextField @bind-Value="_emoji"
+                                  Label="Emoji"
+                                  Placeholder="🛢️"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" md="2">
                     <MudTextField @bind-Value="_description"
                                   Label="Description (optional)"
                                   Placeholder="e.g., Most times hit by oil"
@@ -93,6 +114,10 @@
                         <MudSwitch @bind-Value="_isPositive"
                                    Label="Positive?"
                                    Color="Color.Success"
+                                   Size="Size.Small" />
+                        <MudSwitch @bind-Value="_onlyThisBoss"
+                                   Label="@(_selectedMechanic != null ? $"Only on {_selectedMechanic.BossName}" : "Only on this boss")"
+                                   Color="Color.Primary"
                                    Size="Size.Small" />
                         <MudButton Variant="Variant.Filled"
                                    Color="Color.Primary"
@@ -118,19 +143,21 @@
                 Configured Fun Stats
             </MudText>
 
-            @if (_funStats.Count == 0 && !_loading)
+            @if (LineupStats.Count == 0 && !_loading)
             {
                 <MudAlert Severity="Severity.Info">
-                    No fun stats configured yet. Add some above to make your yearly recap more entertaining!
+                    No fun stats in the @_lineupYear lineup yet. Add some above to make the recap more entertaining!
                 </MudAlert>
             }
             else
             {
-                <MudTable Items="@_funStats" Dense="true" Hover="true" Striped="true">
+                <MudTable Items="@LineupStats" Dense="true" Hover="true" Striped="true">
                     <HeaderContent>
                         <MudTh>Order</MudTh>
                         <MudTh>Title</MudTh>
                         <MudTh>Mechanic</MudTh>
+                        <MudTh>Boss</MudTh>
+                        <MudTh>Years</MudTh>
                         <MudTh>Description</MudTh>
                         <MudTh>Type</MudTh>
                         <MudTh>Enabled</MudTh>
@@ -141,19 +168,25 @@
                             <MudStack Row="true" Spacing="1">
                                 <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward"
                                                Size="Size.Small"
-                                               Disabled="@(context.DisplayOrder == 0)"
+                                               Disabled="@(LineupStats.IndexOf(context) == 0)"
                                                OnClick="@(() => MoveUp(context))" />
                                 <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward"
                                                Size="Size.Small"
-                                               Disabled="@(context.DisplayOrder == _funStats.Count - 1)"
+                                               Disabled="@(LineupStats.IndexOf(context) == LineupStats.Count - 1)"
                                                OnClick="@(() => MoveDown(context))" />
                             </MudStack>
                         </MudTd>
                         <MudTd DataLabel="Title">
-                            <MudText Typo="Typo.body1"><strong>@context.DisplayTitle</strong></MudText>
+                            <MudText Typo="Typo.body1"><strong>@(context.Emoji ?? (context.IsPositive ? "🏆" : "🤡")) @context.DisplayTitle</strong></MudText>
                         </MudTd>
                         <MudTd DataLabel="Mechanic">
-                            <MudText Typo="Typo.body2">@context.MechanicName</MudText>
+                            <MudText Typo="Typo.body2">@(context.ManualWinner != null ? $"Manual: {context.ManualWinner}" : context.MechanicName)</MudText>
+                        </MudTd>
+                        <MudTd DataLabel="Boss">
+                            <MudText Typo="Typo.body2">@(context.BossName ?? "Any boss")</MudText>
+                        </MudTd>
+                        <MudTd DataLabel="Years">
+                            <MudText Typo="Typo.body2">@YearsLabel(context)</MudText>
                         </MudTd>
                         <MudTd DataLabel="Description">
                             <MudText Typo="Typo.body2" Color="Color.Secondary">@(context.Description ?? "-")</MudText>
@@ -222,6 +255,7 @@
                           Height="400px">
                     <HeaderContent>
                         <MudTh>Mechanic Name</MudTh>
+                        <MudTh>Boss</MudTh>
                         <MudTh>Full Name</MudTh>
                         <MudTh>Description</MudTh>
                         <MudTh>Occurrences</MudTh>
@@ -229,11 +263,12 @@
                     </HeaderContent>
                     <RowTemplate>
                         <MudTd DataLabel="Mechanic Name">@context.MechanicName</MudTd>
+                        <MudTd DataLabel="Boss">@context.BossName</MudTd>
                         <MudTd DataLabel="Full Name">@(context.MechanicFullName ?? "-")</MudTd>
                         <MudTd DataLabel="Description">@(context.Description ?? "-")</MudTd>
                         <MudTd DataLabel="Occurrences">@context.Count.ToString("N0")</MudTd>
                         <MudTd DataLabel="Actions">
-                            @if (!IsAlreadyConfigured(context.MechanicName))
+                            @if (!IsAlreadyConfigured(context))
                             {
                                 <MudButton Variant="Variant.Text"
                                            Color="Color.Primary"
@@ -265,9 +300,28 @@
             <MudTextField @bind-Value="_editDescription"
                           Label="Description (optional)"
                           Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_editEmoji"
+                          Label="Emoji (optional)"
+                          Variant="Variant.Outlined" />
             <MudSwitch @bind-Value="_editIsPositive"
                        Label="Positive achievement"
                        Color="Color.Success" />
+            <MudStack Row="true" Spacing="2">
+                <MudNumericField T="int?" @bind-Value="_editFromYear" Label="From year (blank = any)"
+                                 Variant="Variant.Outlined" Clearable="true" />
+                <MudNumericField T="int?" @bind-Value="_editToYear" Label="To year (blank = any)"
+                                 Variant="Variant.Outlined" Clearable="true" />
+            </MudStack>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                For awards the logs can't measure: set a winner (account name) and the stat is given to them
+                instead of counting the mechanic.
+            </MudText>
+            <MudStack Row="true" Spacing="2">
+                <MudTextField @bind-Value="_editManualWinner" Label="Manual winner (optional)"
+                              Placeholder="Name.1234" Variant="Variant.Outlined" Clearable="true" />
+                <MudTextField @bind-Value="_editManualValue" Label="Manual value (blank = ∞)"
+                              Variant="Variant.Outlined" Clearable="true" />
+            </MudStack>
         </MudStack>
     </DialogContent>
     <DialogActions>
@@ -288,7 +342,25 @@
     private string _displayTitle = "";
     private string _description = "";
     private bool _isPositive = false;
+    private bool _onlyThisBoss = true;
+    private string _emoji = "";
     private string _mechanicSearch = "";
+    private int _lineupYear = DateTime.Now.Year;
+    private List<int> _lineupYears = new();
+
+    // Stats that appear in the selected recap year's lineup, in display order
+    private List<FunStatDto> LineupStats => _funStats
+        .Where(f => (f.FromYear == null || f.FromYear <= _lineupYear) && (f.ToYear == null || f.ToYear >= _lineupYear))
+        .ToList();
+
+    private static string YearsLabel(FunStatDto f) => (f.FromYear, f.ToYear) switch
+    {
+        (null, null) => "All years",
+        (null, int to) => $"Up to {to}",
+        (int from, null) => $"{from} onwards",
+        (int from, int to) when from == to => $"{from}",
+        (int from, int to) => $"{from}–{to}",
+    };
 
     // Edit dialog
     private bool _editDialogVisible = false;
@@ -297,11 +369,17 @@
     private string _editDescription = "";
     private bool _editIsPositive = false;
     private bool _editIsEnabled = true;
+    private string _editEmoji = "";
+    private int? _editFromYear;
+    private int? _editToYear;
+    private string _editManualWinner = "";
+    private string _editManualValue = "";
 
     private IEnumerable<AvailableMechanic> FilteredMechanics => string.IsNullOrWhiteSpace(_mechanicSearch)
         ? _availableMechanics
         : _availableMechanics.Where(m =>
             m.MechanicName.Contains(_mechanicSearch, StringComparison.OrdinalIgnoreCase) ||
+            m.BossName.Contains(_mechanicSearch, StringComparison.OrdinalIgnoreCase) ||
             (m.MechanicFullName?.Contains(_mechanicSearch, StringComparison.OrdinalIgnoreCase) ?? false) ||
             (m.Description?.Contains(_mechanicSearch, StringComparison.OrdinalIgnoreCase) ?? false));
 
@@ -340,12 +418,19 @@
         try
         {
             var funStatsTask = Http.GetFromJsonAsync<List<FunStatDto>>("api/admin/recap-fun-stats");
-            var mechanicsTask = Http.GetFromJsonAsync<List<AvailableMechanic>>("api/admin/recap-fun-stats/available-mechanics");
+            var mechanicsTask = Http.GetFromJsonAsync<List<AvailableMechanic>>($"api/admin/recap-fun-stats/available-mechanics?year={_lineupYear}");
             var publishTask = Http.GetFromJsonAsync<RecapPublishStatus>("api/recap/publish");
+            var yearsTask = Http.GetFromJsonAsync<List<int>>("api/recap/years");
 
-            await Task.WhenAll(funStatsTask, mechanicsTask, publishTask);
+            await Task.WhenAll(funStatsTask, mechanicsTask, publishTask, yearsTask);
 
             _publishStatus = publishTask.Result;
+            _lineupYears = (yearsTask.Result ?? new())
+                .Append(DateTime.Now.Year)
+                .Append(_lineupYear)
+                .Distinct()
+                .OrderByDescending(y => y)
+                .ToList();
             _funStats = funStatsTask.Result ?? new();
             _availableMechanics = mechanicsTask.Result ?? new();
         }
@@ -366,6 +451,7 @@
 
         return _availableMechanics
             .Where(m => m.MechanicName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       m.BossName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
                        (m.MechanicFullName?.Contains(value, StringComparison.OrdinalIgnoreCase) ?? false))
             .Take(20);
     }
@@ -377,11 +463,16 @@
         _adding = true;
         try
         {
+            // New stats belong to the selected year's lineup only
             var request = new AddFunStatRequest(
                 _selectedMechanic.MechanicName,
                 _displayTitle,
                 string.IsNullOrWhiteSpace(_description) ? null : _description,
-                _isPositive
+                _isPositive,
+                _lineupYear,
+                _lineupYear,
+                _onlyThisBoss ? _selectedMechanic.TriggerId : null,
+                string.IsNullOrWhiteSpace(_emoji) ? null : _emoji
             );
 
             var response = await Http.PostAsJsonAsync("api/admin/recap-fun-stats", request);
@@ -391,6 +482,7 @@
                 _selectedMechanic = null;
                 _displayTitle = "";
                 _description = "";
+                _emoji = "";
                 _isPositive = false;
                 await LoadDataAsync();
             }
@@ -416,9 +508,17 @@
         _description = mechanic.MechanicFullName ?? mechanic.Description ?? "";
     }
 
-    private bool IsAlreadyConfigured(string mechanicName)
+    private bool IsAlreadyConfigured(AvailableMechanic mechanic)
     {
-        return _funStats.Any(f => f.MechanicName == mechanicName);
+        return LineupStats.Any(f => f.MechanicName == mechanic.MechanicName
+                                    && (f.TriggerId == null || f.TriggerId == mechanic.TriggerId));
+    }
+
+    private async Task OnLineupYearChanged(int year)
+    {
+        _lineupYear = year;
+        _selectedMechanic = null;
+        await LoadDataAsync();
     }
 
     private void StartEdit(FunStatDto stat)
@@ -428,6 +528,11 @@
         _editDescription = stat.Description ?? "";
         _editIsPositive = stat.IsPositive;
         _editIsEnabled = stat.IsEnabled;
+        _editEmoji = stat.Emoji ?? "";
+        _editFromYear = stat.FromYear;
+        _editToYear = stat.ToYear;
+        _editManualWinner = stat.ManualWinner ?? "";
+        _editManualValue = stat.ManualValue ?? "";
         _editDialogVisible = true;
     }
 
@@ -444,7 +549,12 @@
                 _editTitle,
                 string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription,
                 _editIsPositive,
-                _editIsEnabled
+                _editIsEnabled,
+                _editFromYear,
+                _editToYear,
+                string.IsNullOrWhiteSpace(_editEmoji) ? null : _editEmoji,
+                string.IsNullOrWhiteSpace(_editManualWinner) ? null : _editManualWinner,
+                string.IsNullOrWhiteSpace(_editManualValue) ? null : _editManualValue
             );
 
             var response = await Http.PutAsJsonAsync($"api/admin/recap-fun-stats/{_editId}", request);
@@ -473,7 +583,12 @@
                 stat.DisplayTitle,
                 stat.Description,
                 stat.IsPositive,
-                enabled
+                enabled,
+                stat.FromYear,
+                stat.ToYear,
+                stat.Emoji,
+                stat.ManualWinner,
+                stat.ManualValue
             );
 
             var response = await Http.PutAsJsonAsync($"api/admin/recap-fun-stats/{stat.Id}", request);
@@ -511,11 +626,12 @@
 
     private async Task MoveUp(FunStatDto stat)
     {
-        var index = _funStats.FindIndex(f => f.Id == stat.Id);
+        var lineup = LineupStats;
+        var index = lineup.FindIndex(f => f.Id == stat.Id);
         if (index <= 0) return;
 
-        // Swap with previous
-        var newOrder = _funStats.Select(f => f.Id).ToList();
+        // Swap with previous (ordering is per lineup)
+        var newOrder = lineup.Select(f => f.Id).ToList();
         (newOrder[index], newOrder[index - 1]) = (newOrder[index - 1], newOrder[index]);
 
         await UpdateOrder(newOrder);
@@ -523,11 +639,12 @@
 
     private async Task MoveDown(FunStatDto stat)
     {
-        var index = _funStats.FindIndex(f => f.Id == stat.Id);
-        if (index < 0 || index >= _funStats.Count - 1) return;
+        var lineup = LineupStats;
+        var index = lineup.FindIndex(f => f.Id == stat.Id);
+        if (index < 0 || index >= lineup.Count - 1) return;
 
-        // Swap with next
-        var newOrder = _funStats.Select(f => f.Id).ToList();
+        // Swap with next (ordering is per lineup)
+        var newOrder = lineup.Select(f => f.Id).ToList();
         (newOrder[index], newOrder[index + 1]) = (newOrder[index + 1], newOrder[index]);
 
         await UpdateOrder(newOrder);
@@ -559,28 +676,46 @@
         bool IsPositive,
         int DisplayOrder,
         bool IsEnabled,
-        DateTimeOffset CreatedAt
+        DateTimeOffset CreatedAt,
+        int? FromYear,
+        int? ToYear,
+        int? TriggerId,
+        string? BossName,
+        string? Emoji,
+        string? ManualWinner = null,
+        string? ManualValue = null
     );
 
     public record AvailableMechanic(
         string MechanicName,
         string? MechanicFullName,
         string? Description,
-        int Count
+        int Count,
+        int TriggerId,
+        string BossName
     );
 
     public record AddFunStatRequest(
         string MechanicName,
         string DisplayTitle,
         string? Description,
-        bool IsPositive
+        bool IsPositive,
+        int? FromYear,
+        int? ToYear,
+        int? TriggerId,
+        string? Emoji
     );
 
     public record UpdateFunStatRequest(
         string DisplayTitle,
         string? Description,
         bool IsPositive,
-        bool IsEnabled
+        bool IsEnabled,
+        int? FromYear,
+        int? ToYear,
+        string? Emoji,
+        string? ManualWinner = null,
+        string? ManualValue = null
     );
 
     public record UpdateOrderRequest(List<Guid> OrderedIds);

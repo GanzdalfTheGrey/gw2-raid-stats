@@ -383,17 +383,18 @@ public class HtcmProgService
             .Where(x => encounterIds.Contains(x.m.EncounterId) &&
                         TrackedMechanics.Contains(x.m.MechanicName))
             .OrderBy(x => x.m.EventTimeMs)
-            .Select(x => new { x.p.AccountName, x.m.MechanicName, x.m.EventTimeMs })
+            .Select(x => new { x.p.AccountName, x.m.MechanicName, x.m.EncounterId, x.m.EventTimeMs })
             .ToListAsync(ct);
 
-        // Group mechanics using ICD (events within ICD ms count as 1 occurrence)
+        // Group mechanics using ICD (events within ICD ms count as 1 occurrence), per pull:
+        // event times are relative to the start of each fight
         var mechanicCounts = mechanicEvents
             .GroupBy(x => new { x.AccountName, x.MechanicName })
             .Select(g =>
             {
-                var times = g.OrderBy(e => e.EventTimeMs).Select(e => e.EventTimeMs).ToList();
                 var icd = MechanicIcdHelper.GetIcd(g.Key.MechanicName);
-                var count = MechanicIcdHelper.CountWithIcd(times, icd);
+                var count = g.GroupBy(e => e.EncounterId)
+                    .Sum(pull => MechanicIcdHelper.CountWithIcd(pull.Select(e => e.EventTimeMs).ToList(), icd));
                 return new { g.Key.AccountName, g.Key.MechanicName, Count = count };
             })
             .ToList();
@@ -1063,7 +1064,7 @@ public class HtcmProgService
             .OrderBy(x => x.m.EventTimeMs)
             .Select(x => new { x.m.MechanicName, x.p.AccountName, x.m.EventTimeMs, x.m.EncounterId })
             .ToListAsync(ct))
-            .Select(x => new { x.MechanicName, x.AccountName, x.EventTimeMs, SessionDate = sessionDateByEncounter[x.EncounterId] })
+            .Select(x => new { x.MechanicName, x.AccountName, x.EventTimeMs, x.EncounterId, SessionDate = sessionDateByEncounter[x.EncounterId] })
             .ToList();
 
         // Build trends with ICD grouping
@@ -1078,12 +1079,9 @@ public class HtcmProgService
 
                 var icd = MechanicIcdHelper.GetIcd(mechanic);
                 var count = sessionEvents
-                    .GroupBy(e => e.AccountName)
-                    .Sum(playerGroup =>
-                    {
-                        var times = playerGroup.OrderBy(e => e.EventTimeMs).Select(e => e.EventTimeMs).ToList();
-                        return MechanicIcdHelper.CountWithIcd(times, icd);
-                    });
+                    .GroupBy(e => (e.AccountName, e.EncounterId))
+                    .Sum(playerPull => MechanicIcdHelper.CountWithIcd(
+                        playerPull.Select(e => e.EventTimeMs).ToList(), icd));
 
                 return new HtcmMechanicSessionCount(session.Date, count);
             }).ToList();

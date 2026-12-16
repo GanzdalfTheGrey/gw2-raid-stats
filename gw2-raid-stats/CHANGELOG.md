@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Yearly Recap:** the newest elite specs now count towards their class in "favourite class" (for example, Paragon counts as Warrior).
 - **Yearly Recap:** raids on New Year's Eve now count towards the year they happened in.
+- **HTCM Prog and Mechanic Search:** Orb Push and Mordremoth Shockwave counts were far too low when several pulls were counted together. They now add up every pull properly.
 
 ## [1.19.2] - 2026-11-30
 

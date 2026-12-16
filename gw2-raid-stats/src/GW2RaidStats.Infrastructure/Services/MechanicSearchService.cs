@@ -140,20 +140,18 @@ public class MechanicSearchService
         {
             // Fetch individual events and apply ICD grouping in memory
             var events = await query
-                .Select(x => new { x.p.Id, x.p.AccountName, x.m.EventTimeMs })
+                .Select(x => new { x.p.Id, x.p.AccountName, x.m.EncounterId, x.m.EventTimeMs })
                 .ToListAsync(ct);
 
-            // Group by player and apply ICD counting
+            // Group by player and apply ICD counting within each encounter (event times are
+            // relative to the start of the fight, so pooling encounters merges unrelated hits)
             var playerCounts = events
                 .GroupBy(e => new { e.Id, e.AccountName })
-                .Select(g =>
-                {
-                    var times = g.Select(e => e.EventTimeMs).ToList();
-                    return new MechanicPlayerStat(
-                        g.Key.AccountName,
-                        MechanicIcdHelper.CountWithIcd(times, icd)
-                    );
-                })
+                .Select(g => new MechanicPlayerStat(
+                    g.Key.AccountName,
+                    g.GroupBy(e => e.EncounterId)
+                        .Sum(pull => MechanicIcdHelper.CountWithIcd(pull.Select(e => e.EventTimeMs).ToList(), icd))
+                ))
                 .OrderByDescending(p => p.Count)
                 .ToList();
 

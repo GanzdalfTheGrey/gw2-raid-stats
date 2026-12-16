@@ -33,7 +33,7 @@ public class RecapService
     /// so a New Year's Eve raid night (which runs past midnight UTC) stays in the year it belongs to.
     /// Earlier years keep their original UTC boundaries so their published recaps don't change.
     /// </summary>
-    private static (DateTimeOffset Start, DateTimeOffset End) GetYearBounds(int year)
+    internal static (DateTimeOffset Start, DateTimeOffset End) GetYearBounds(int year)
     {
         if (year < 2026)
         {
@@ -346,18 +346,34 @@ public class RecapService
         var achievements = new List<FunStatAchievement>();
         var awards = new List<RecapAward>();
 
-        // Get enabled fun stats
-        var enabledStats = await _funStatsService.GetEnabledAsync(ct);
+        // Get the enabled fun stats in this year's lineup
+        var enabledStats = await _funStatsService.GetEnabledForYearAsync(year, ct);
 
         foreach (var stat in enabledStats)
         {
+            // Hand-picked award: no mechanic to count
+            if (!string.IsNullOrWhiteSpace(stat.ManualWinner))
+            {
+                awards.Add(new RecapAward(
+                    stat.DisplayTitle,
+                    stat.Emoji ?? (stat.IsPositive ? "🏆" : "🤡"),
+                    stat.Description ?? stat.DisplayTitle,
+                    stat.IsPositive,
+                    stat.ManualWinner,
+                    stat.ManualValue ?? "∞",
+                    null,
+                    null));
+                continue;
+            }
+
             // Get top player for this mechanic
             var leaderboard = await _funStatsService.GetMechanicLeaderboardAsync(
                 stat.MechanicName,
                 year,
                 includedAccounts,
                 limit: 2,
-                ct);
+                triggerId: stat.TriggerId,
+                ct: ct);
 
             var winner = leaderboard.FirstOrDefault();
             var runnerUp = leaderboard.Skip(1).FirstOrDefault(r => r.Count > 0);
@@ -371,15 +387,17 @@ public class RecapService
                     winner.AccountName,
                     winner.Count
                 ));
+                // EI short names ("Lckt", "Shield.C") read badly on a card; the description says what it was
+                var where = stat.BossName != null ? $" on {stat.BossName}" : "";
                 awards.Add(new RecapAward(
                     stat.DisplayTitle,
-                    stat.IsPositive ? "🏆" : "🤡",
+                    stat.Emoji ?? (stat.IsPositive ? "🏆" : "🤡"),
                     stat.Description ?? stat.MechanicName,
                     stat.IsPositive,
                     winner.AccountName,
-                    $"{winner.Count:N0} × {stat.MechanicName}",
+                    $"{winner.Count:N0} {(winner.Count == 1 ? "time" : "times")}{where}",
                     runnerUp?.AccountName,
-                    runnerUp != null ? $"{runnerUp.Count:N0} × {stat.MechanicName}" : null));
+                    runnerUp != null ? $"{runnerUp.Count:N0} {(runnerUp.Count == 1 ? "time" : "times")}{where}" : null));
             }
         }
 

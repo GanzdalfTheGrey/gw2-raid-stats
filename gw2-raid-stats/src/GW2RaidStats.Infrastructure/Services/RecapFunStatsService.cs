@@ -15,22 +15,45 @@ public class RecapFunStatsService
     }
 
     /// <summary>
-    /// Get all distinct mechanics from the database with counts
+    /// Every mechanic in the logs, per boss, with how often it happened. With a year, only
+    /// that year's logs are counted (and mechanics that didn't happen that year are left out).
     /// </summary>
-    public async Task<List<AvailableMechanic>> GetAvailableMechanicsAsync(CancellationToken ct = default)
+    public async Task<List<AvailableMechanic>> GetAvailableMechanicsAsync(int? year = null, CancellationToken ct = default)
     {
-        var mechanics = await _db.MechanicEvents
-            .GroupBy(m => new { m.MechanicName, m.MechanicFullName, m.Description })
-            .Select(g => new AvailableMechanic(
+        var query = _db.MechanicEvents
+            .InnerJoin(_db.Encounters, (m, e) => m.EncounterId == e.Id, (m, e) => new { m, e });
+
+        if (year.HasValue)
+        {
+            var (yearStart, yearEnd) = RecapService.GetYearBounds(year.Value);
+            query = query.Where(x => x.e.EncounterTime >= yearStart && x.e.EncounterTime < yearEnd);
+        }
+
+        var rows = await query
+            .GroupBy(x => new { x.m.MechanicName, x.m.MechanicFullName, x.m.Description, x.e.TriggerId, x.e.BossName })
+            .Select(g => new
+            {
                 g.Key.MechanicName,
                 g.Key.MechanicFullName,
                 g.Key.Description,
-                g.Count()
-            ))
-            .OrderByDescending(m => m.Count)
+                g.Key.TriggerId,
+                g.Key.BossName,
+                Count = g.Count()
+            })
             .ToListAsync(ct);
 
-        return mechanics;
+        // A boss's name can differ between NM and CM logs; show one name per trigger
+        return rows
+            .GroupBy(r => new { r.MechanicName, r.TriggerId })
+            .Select(g => new AvailableMechanic(
+                g.Key.MechanicName,
+                g.Select(r => r.MechanicFullName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
+                g.Select(r => r.Description).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)),
+                g.Sum(r => r.Count),
+                g.Key.TriggerId,
+                g.OrderByDescending(r => r.Count).First().BossName))
+            .OrderByDescending(m => m.Count)
+            .ToList();
     }
 
     /// <summary>
@@ -43,38 +66,23 @@ public class RecapFunStatsService
             .ThenBy(s => s.CreatedAt)
             .ToListAsync(ct);
 
-        return stats.Select(s => new RecapFunStatDto(
-            s.Id,
-            s.MechanicName,
-            s.DisplayTitle,
-            s.Description,
-            s.IsPositive,
-            s.DisplayOrder,
-            s.IsEnabled,
-            s.CreatedAt
-        )).ToList();
+        return await ToDtosAsync(stats, ct);
     }
 
     /// <summary>
-    /// Get only enabled fun stats for the recap
+    /// Enabled fun stats in a given recap year's lineup, in display order
     /// </summary>
-    public async Task<List<RecapFunStatDto>> GetEnabledAsync(CancellationToken ct = default)
+    public async Task<List<RecapFunStatDto>> GetEnabledForYearAsync(int year, CancellationToken ct = default)
     {
         var stats = await _db.RecapFunStats
-            .Where(s => s.IsEnabled)
+            .Where(s => s.IsEnabled
+                && (s.FromYear == null || s.FromYear <= year)
+                && (s.ToYear == null || s.ToYear >= year))
             .OrderBy(s => s.DisplayOrder)
+            .ThenBy(s => s.CreatedAt)
             .ToListAsync(ct);
 
-        return stats.Select(s => new RecapFunStatDto(
-            s.Id,
-            s.MechanicName,
-            s.DisplayTitle,
-            s.Description,
-            s.IsPositive,
-            s.DisplayOrder,
-            s.IsEnabled,
-            s.CreatedAt
-        )).ToList();
+        return await ToDtosAsync(stats, ct);
     }
 
     /// <summary>
@@ -85,6 +93,10 @@ public class RecapFunStatsService
         string displayTitle,
         string? description,
         bool isPositive,
+        int? fromYear,
+        int? toYear,
+        int? triggerId,
+        string? emoji,
         CancellationToken ct = default)
     {
         // Get max display order
@@ -101,22 +113,17 @@ public class RecapFunStatsService
             IsPositive = isPositive,
             DisplayOrder = maxOrder + 1,
             IsEnabled = true,
+            FromYear = fromYear,
+            ToYear = toYear,
+            TriggerId = triggerId,
+            Emoji = string.IsNullOrWhiteSpace(emoji) ? null : emoji.Trim(),
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
         await _db.InsertAsync(entity, token: ct);
 
-        return new RecapFunStatDto(
-            entity.Id,
-            entity.MechanicName,
-            entity.DisplayTitle,
-            entity.Description,
-            entity.IsPositive,
-            entity.DisplayOrder,
-            entity.IsEnabled,
-            entity.CreatedAt
-        );
+        return (await ToDtosAsync(new List<RecapFunStatEntity> { entity }, ct))[0];
     }
 
     /// <summary>
@@ -128,6 +135,11 @@ public class RecapFunStatsService
         string? description,
         bool isPositive,
         bool isEnabled,
+        int? fromYear,
+        int? toYear,
+        string? emoji,
+        string? manualWinner = null,
+        string? manualValue = null,
         CancellationToken ct = default)
     {
         var updated = await _db.RecapFunStats
@@ -136,6 +148,11 @@ public class RecapFunStatsService
             .Set(s => s.Description, description)
             .Set(s => s.IsPositive, isPositive)
             .Set(s => s.IsEnabled, isEnabled)
+            .Set(s => s.FromYear, fromYear)
+            .Set(s => s.ToYear, toYear)
+            .Set(s => s.Emoji, string.IsNullOrWhiteSpace(emoji) ? null : emoji.Trim())
+            .Set(s => s.ManualWinner, string.IsNullOrWhiteSpace(manualWinner) ? null : manualWinner.Trim())
+            .Set(s => s.ManualValue, string.IsNullOrWhiteSpace(manualValue) ? null : manualValue.Trim())
             .Set(s => s.UpdatedAt, DateTimeOffset.UtcNow)
             .UpdateAsync(ct);
 
@@ -171,6 +188,39 @@ public class RecapFunStatsService
         return deleted > 0;
     }
 
+    private async Task<List<RecapFunStatDto>> ToDtosAsync(List<RecapFunStatEntity> stats, CancellationToken ct)
+    {
+        // Boss names for stats limited to one boss
+        var triggerIds = stats.Where(s => s.TriggerId.HasValue).Select(s => s.TriggerId!.Value).Distinct().ToList();
+        var bossNames = triggerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _db.Encounters
+                    .Where(e => triggerIds.Contains(e.TriggerId))
+                    .Select(e => new { e.TriggerId, e.BossName })
+                    .Distinct()
+                    .ToListAsync(ct))
+                .GroupBy(e => e.TriggerId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(e => e.BossName.Length).First().BossName);
+
+        return stats.Select(s => new RecapFunStatDto(
+            s.Id,
+            s.MechanicName,
+            s.DisplayTitle,
+            s.Description,
+            s.IsPositive,
+            s.DisplayOrder,
+            s.IsEnabled,
+            s.CreatedAt,
+            s.FromYear,
+            s.ToYear,
+            s.TriggerId,
+            s.TriggerId.HasValue ? bossNames.GetValueOrDefault(s.TriggerId.Value) : null,
+            s.Emoji,
+            s.ManualWinner,
+            s.ManualValue
+        )).ToList();
+    }
+
     /// <summary>
     /// Get leaderboard for a specific mechanic within a year
     /// </summary>
@@ -179,10 +229,10 @@ public class RecapFunStatsService
         int year,
         HashSet<string> includedAccounts,
         int limit = 10,
+        int? triggerId = null,
         CancellationToken ct = default)
     {
-        var yearStart = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var yearEnd = new DateTimeOffset(year + 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var (yearStart, yearEnd) = RecapService.GetYearBounds(year);
 
         // Get player IDs for included accounts
         var playerIds = await _db.Players
@@ -202,26 +252,29 @@ public class RecapFunStatsService
                 && x.m.PlayerId != null
                 && playerIds.Contains(x.m.PlayerId.Value));
 
+        if (triggerId.HasValue)
+        {
+            query = query.Where(x => x.e.TriggerId == triggerId.Value);
+        }
+
         List<MechanicLeaderboardEntry> leaderboard;
 
         if (icd > 0)
         {
             // Fetch individual events and apply ICD grouping in memory
             var events = await query
-                .Select(x => new { x.p.Id, x.p.AccountName, x.m.EventTimeMs })
+                .Select(x => new { x.p.Id, x.p.AccountName, x.m.EncounterId, x.m.EventTimeMs })
                 .ToListAsync(ct);
 
-            // Group by player and apply ICD counting
+            // Group by player and apply ICD counting within each encounter: event times are
+            // relative to the start of the fight, so pooling encounters would merge unrelated hits
             leaderboard = events
                 .GroupBy(e => new { e.Id, e.AccountName })
-                .Select(g =>
-                {
-                    var times = g.Select(e => e.EventTimeMs).ToList();
-                    return new MechanicLeaderboardEntry(
-                        g.Key.AccountName,
-                        MechanicIcdHelper.CountWithIcd(times, icd)
-                    );
-                })
+                .Select(g => new MechanicLeaderboardEntry(
+                    g.Key.AccountName,
+                    g.GroupBy(e => e.EncounterId)
+                        .Sum(enc => MechanicIcdHelper.CountWithIcd(enc.Select(e => e.EventTimeMs).ToList(), icd))
+                ))
                 .OrderByDescending(e => e.Count)
                 .Take(limit)
                 .ToList();
@@ -248,7 +301,9 @@ public record AvailableMechanic(
     string MechanicName,
     string? MechanicFullName,
     string? Description,
-    int Count
+    int Count,
+    int TriggerId,
+    string BossName
 );
 
 public record RecapFunStatDto(
@@ -259,7 +314,14 @@ public record RecapFunStatDto(
     bool IsPositive,
     int DisplayOrder,
     bool IsEnabled,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    int? FromYear,
+    int? ToYear,
+    int? TriggerId,
+    string? BossName,
+    string? Emoji,
+    string? ManualWinner = null,
+    string? ManualValue = null
 );
 
 public record MechanicLeaderboardEntry(

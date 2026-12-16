@@ -47,6 +47,12 @@ window.recapFx = (function () {
         setTimeout(() => {
             const canvas = document.createElement('canvas');
             canvas.className = 'recap-confetti';
+            // Inline so the overlay never depends on a (possibly cached) stylesheet: without
+            // position:fixed the canvas lands below the page and adds scroll bars.
+            Object.assign(canvas.style, {
+                position: 'fixed', top: '0', left: '0', width: '100vw', height: '100vh',
+                pointerEvents: 'none', zIndex: '9999'
+            });
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
             document.body.appendChild(canvas);
