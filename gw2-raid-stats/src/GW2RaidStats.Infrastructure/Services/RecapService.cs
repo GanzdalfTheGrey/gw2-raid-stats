@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LinqToDB;
 using LinqToDB.Async;
 using GW2RaidStats.Infrastructure.Database;
@@ -50,7 +51,58 @@ public class RecapService
         return (LocalMidnight(year), LocalMidnight(year + 1));
     }
 
-    public async Task<YearlyRecap> GetYearlyRecapAsync(int year, CancellationToken ct = default)
+    public Task<YearlyRecap> GetYearlyRecapAsync(int year, CancellationToken ct = default) =>
+        BuildYearlyRecapAsync(year, ct);
+
+    /// <summary>
+    /// The recap as JSON, with account names (Name.1234) swapped for the gamer names admins
+    /// have set, everywhere: award winners, duos, lists, fun facts. Account names always end in
+    /// ".1234", so a plain text swap can't hit anything else.
+    /// </summary>
+    public async Task<string> GetYearlyRecapJsonAsync(int year, JsonSerializerOptions options, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(await BuildYearlyRecapAsync(year, ct), options);
+
+        var names = await _db.Players
+            .Where(p => p.DisplayName != null && p.DisplayName != "")
+            .Select(p => new { p.AccountName, p.DisplayName })
+            .ToListAsync(ct);
+        foreach (var n in names.OrderByDescending(n => n.AccountName.Length))
+        {
+            // Compare in the serializer's escaped form so names with quotes or unicode still match
+            var from = JsonSerializer.Serialize(n.AccountName, options)[1..^1];
+            var to = JsonSerializer.Serialize(n.DisplayName!, options)[1..^1];
+            json = json.Replace(from, to, StringComparison.Ordinal);
+        }
+        return json;
+    }
+
+    /// <summary>The guild members in a year's recap, with their gamer names (if set).</summary>
+    public async Task<List<RecapGamerName>> GetGamerNamesAsync(int year, CancellationToken ct = default)
+    {
+        var accounts = await _includedPlayerService.GetIncludedAccountNamesAsync(ct);
+        accounts.ExceptWith(await _settingsService.GetRecapExcludedAccountsAsync(year, ct));
+        var players = await _db.Players
+            .Where(p => accounts.Contains(p.AccountName))
+            .Select(p => new RecapGamerName(p.AccountName, p.DisplayName))
+            .ToListAsync(ct);
+        return players.OrderBy(p => p.AccountName, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Sets (or clears, when blank) gamer names by account name.</summary>
+    public async Task SetGamerNamesAsync(IEnumerable<RecapGamerName> names, CancellationToken ct = default)
+    {
+        foreach (var n in names)
+        {
+            var display = string.IsNullOrWhiteSpace(n.DisplayName) ? null : n.DisplayName.Trim();
+            await _db.Players
+                .Where(p => p.AccountName == n.AccountName)
+                .Set(p => p.DisplayName, display)
+                .UpdateAsync(ct);
+        }
+    }
+
+    private async Task<YearlyRecap> BuildYearlyRecapAsync(int year, CancellationToken ct)
     {
         var (yearStart, yearEnd) = GetYearBounds(year);
 
@@ -873,6 +925,8 @@ public class RecapService
         return facts;
     }
 }
+
+public record RecapGamerName(string AccountName, string? DisplayName);
 
 public record YearlyRecap(
     int Year,

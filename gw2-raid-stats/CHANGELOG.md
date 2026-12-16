@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A final summary card that's made to be screenshotted.
   - Tap the left or right side of the recap to go back or forward.
   - A Fullscreen button (or press F) shows only the recap, for screen sharing.
+  - Everyone shows up under their gamer name instead of their account name.
 
 ### Changed
 - **HTCM Prog: "First Death" is gone, replaced by "Wipe Cause".** Each pull now shows what actually started the wipe, not whoever typed /gg first. Downs that got rezzed don't count.

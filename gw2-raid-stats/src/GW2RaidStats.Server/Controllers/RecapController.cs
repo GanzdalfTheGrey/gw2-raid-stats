@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using GW2RaidStats.Infrastructure.Services;
 
 namespace GW2RaidStats.Server.Controllers;
@@ -9,11 +10,13 @@ public class RecapController : ControllerBase
 {
     private readonly RecapService _recapService;
     private readonly SettingsService _settingsService;
+    private readonly IOptions<JsonOptions> _jsonOptions;
 
-    public RecapController(RecapService recapService, SettingsService settingsService)
+    public RecapController(RecapService recapService, SettingsService settingsService, IOptions<JsonOptions> jsonOptions)
     {
         _recapService = recapService;
         _settingsService = settingsService;
+        _jsonOptions = jsonOptions;
     }
 
     /// <summary>
@@ -58,6 +61,25 @@ public class RecapController : ControllerBase
     }
 
     /// <summary>
+    /// Guild members in a year's recap, with their gamer names
+    /// </summary>
+    [HttpGet("gamer-names/{year:int}")]
+    public async Task<ActionResult<List<RecapGamerName>>> GetGamerNames(int year, CancellationToken ct)
+    {
+        return Ok(await _recapService.GetGamerNamesAsync(year, ct));
+    }
+
+    /// <summary>
+    /// Set gamer names (blank clears one)
+    /// </summary>
+    [HttpPut("gamer-names")]
+    public async Task<ActionResult> SetGamerNames([FromBody] List<RecapGamerName> names, CancellationToken ct)
+    {
+        await _recapService.SetGamerNamesAsync(names, ct);
+        return NoContent();
+    }
+
+    /// <summary>
     /// Get available years for recap
     /// </summary>
     [HttpGet("years")]
@@ -73,8 +95,9 @@ public class RecapController : ControllerBase
     [HttpGet("{year}")]
     public async Task<ActionResult<YearlyRecap>> GetYearlyRecap(int year, CancellationToken ct)
     {
-        var recap = await _recapService.GetYearlyRecapAsync(year, ct);
-        return Ok(recap);
+        // Same JSON settings as every other endpoint, with gamer names swapped in
+        var json = await _recapService.GetYearlyRecapJsonAsync(year, _jsonOptions.Value.JsonSerializerOptions, ct);
+        return Content(json, "application/json");
     }
 }
 

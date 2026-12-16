@@ -62,6 +62,32 @@
 
     <MudItem xs="12">
         <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-2">
+                <MudIcon Icon="@Icons.Material.Filled.Badge" Class="mr-2" />
+                Gamer Names
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Shown in the recap instead of account names. Leave blank to keep the account name.
+            </MudText>
+            @if (_gamerNames.Count > 0)
+            {
+                <MudGrid Spacing="2">
+                    @foreach (var n in _gamerNames)
+                    {
+                        <MudItem xs="12" sm="6" md="4">
+                            <MudTextField @bind-Value="n.DisplayName" Label="@n.AccountName"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" />
+                        </MudItem>
+                    }
+                </MudGrid>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3"
+                           Disabled="_savingGamerNames" OnClick="SaveGamerNamesAsync">Save gamer names</MudButton>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Class="pa-4" Elevation="2">
             <MudText Typo="Typo.h6" Class="mb-3">
                 <MudIcon Icon="@Icons.Material.Filled.Add" Class="mr-2" />
                 Add New Fun Stat
@@ -420,6 +446,39 @@
 
     private record RecapPublishStatus(int CurrentYear, bool Published);
 
+    private class GamerNameRow
+    {
+        public string AccountName { get; set; } = "";
+        public string? DisplayName { get; set; }
+    }
+
+    private List<GamerNameRow> _gamerNames = new();
+    private bool _savingGamerNames = false;
+
+    private async Task LoadGamerNamesAsync(int year)
+    {
+        _gamerNames = await Http.GetFromJsonAsync<List<GamerNameRow>>($"api/recap/gamer-names/{year}") ?? new();
+    }
+
+    private async Task SaveGamerNamesAsync()
+    {
+        _savingGamerNames = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync("api/recap/gamer-names", _gamerNames);
+            response.EnsureSuccessStatusCode();
+            Snackbar.Add("Gamer names saved.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error saving gamer names: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _savingGamerNames = false;
+        }
+    }
+
     private string _excludedAccounts = "";
     private bool _savingExcluded = false;
 
@@ -463,6 +522,7 @@
             {
                 var excluded = await Http.GetFromJsonAsync<List<string>>($"api/recap/excluded/{_publishStatus.CurrentYear}");
                 _excludedAccounts = string.Join(", ", excluded ?? new());
+                await LoadGamerNamesAsync(_publishStatus.CurrentYear);
             }
             _lineupYears = (yearsTask.Result ?? new())
                 .Append(DateTime.Now.Year)
