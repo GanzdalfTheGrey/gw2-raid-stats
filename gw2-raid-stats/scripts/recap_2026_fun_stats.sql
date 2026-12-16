@@ -15,11 +15,10 @@ FROM (VALUES
     ('MagHail.H',        'Bring an Umbrella',  'Hit by Magic Hail more than anyone. Check the forecast.',                   false,  1, 43488, '🌨️'),
     ('Goop.H',           'Goop Gourmet',       'Ate the most Heart Goop. Nobody else wanted it.',                           false,  2, 43488, '🟢'),
     -- Guardian's Glade
-    ('Tank Eaten',       'Croc Snack',         'Eaten by the croc as tank. Delicious, apparently.',                         false,  3, 27124, '🐊'),
+    ('Player Eaten',     'Croc Snack',         'Eaten by a croc more than anyone. Delicious, apparently.',                  false,  3, 27124, '🐊'),
     ('LightStk.H',       'Lightning Rod',      'Struck by lightning in Guardian''s Glade more than anyone.',               false,  4, 27124, '⚡'),
     -- Everywhere
     ('Lckt',             'Stun Locked',        'Locked out (stunned, dazed, petrified...) more than anyone this year. On six bosses, nobody else was locked out even once.', false, 5, NULL, '😵'),
-    ('DC',               'Connection Lost',    'Disconnected mid-fight more than anyone. Blame the ISP.',                  false,  6, NULL,  '📡'),
     -- Wings 1-8 and strikes
     ('Eye',              'Made Eye Contact',   'Looked straight at Adina''s eye. Repeatedly.',                             false,  7, 22006, '👁️'),
     ('Slash',            'Pinned Down',        'Knocked back or pinned down by Qadim the most.',                            false,  8, 20934, '📌'),
@@ -27,7 +26,7 @@ FROM (VALUES
     ('Dip',              'Skinny Dipper',      'Took a dip in Dhuum''s AoE. Over and over.',                               false, 10, 19450, '🏊'),
     ('Mess Fix',         'Pied Piper',         'Fixated by Dhuum''s messengers the most. They just love you.',             true,  11, 19450, '📨'),
     ('Refl.Jump Shards', 'Shard Collector',    'Hit by Matthias''s reflected jump shards more than the rest of the squad combined.', false, 12, 16115, '🪞'),
-    ('Shield.C',         'Shield Hoarder',     'Collected the most shields on Conjured Amalgamate.',                        true,  13, 43974, '🛡️'),
+    ('Sword.Cst',        'Sword in the Stone', 'Swung the conjured greatsword on Conjured Amalgamate more than anyone.',    true,  13, 43974, '⚔️'),
     ('Orb caught',       'Certified Pylon',    'Held down a pylon on Qadim the Peerless and caught the most Critical Mass orbs.', true, 14, 22000, '🔋'),
     ('Got up',           'Comeback Kid',       'Went down and got back up the most on Cardinal Sabir.',                    true,  15, 21964, '🧟'),
     ('FulAura.H',        'Aura Farmer',        'Zapped by Decima''s Fulgent Aura more than anyone.',                       false, 16, 26774, '✨'),

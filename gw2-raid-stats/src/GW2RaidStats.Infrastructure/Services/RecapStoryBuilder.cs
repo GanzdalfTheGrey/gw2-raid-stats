@@ -22,7 +22,10 @@ public record RecapPlayerRow(
     decimal? StackDistance,
     string? Role,
     bool Success,
-    DateTimeOffset EncounterTime);
+    DateTimeOffset EncounterTime,
+    int? SquadGroup = null,
+    decimal ResurrectSeconds = 0,
+    long DownDurationMs = 0);
 
 /// <summary>
 /// Pure, in-memory calculations for the "year as a story" and awards sections of the
@@ -163,20 +166,20 @@ public static class RecapStoryBuilder
                     return (g.Key, gain, $"+{gain:F0}% ({before:N0} → {after:N0} DPS)");
                 }));
 
-        // Guardian Angel: most resurrects
-        Add("Guardian Angel", "😇", "Picked the most people up off the floor", true,
+        // Guardian Angel: most time spent reviving
+        Add("Guardian Angel", "😇", "Spent the most time picking people up off the floor", true,
             players.Select(g =>
             {
-                var res = g.Sum(r => r.Resurrects);
-                return (g.Key, (double)res, $"{res:N0} resurrects");
+                var seconds = (double)g.Sum(r => r.ResurrectSeconds);
+                return (g.Key, seconds, $"{FormatDuration(seconds)} reviving");
             }));
 
-        // Floor Inspector: most downs
-        Add("Floor Inspector", "🧎", "Thoroughly inspected the floor of every raid wing", false,
+        // Floor Inspector: most time spent downed
+        Add("Floor Inspector", "🧎", "Spent the most time inspecting the floor of every raid wing", false,
             players.Select(g =>
             {
-                var downs = g.Sum(r => r.Downs);
-                return (g.Key, (double)downs, $"{downs:N0} downs");
+                var seconds = g.Sum(r => r.DownDurationMs) / 1000.0;
+                return (g.Key, seconds, $"{FormatDuration(seconds)} downed");
             }));
 
         // Unkillable: fewest deaths per fight
@@ -283,19 +286,33 @@ public static class RecapStoryBuilder
         return awards;
     }
 
+    /// <summary>
+    /// The boon pair: the quickness and alacrity players who covered the same subgroup together
+    /// in the most fights (either way round).
+    /// </summary>
     private static RecapAward? BuildBestDuo(IReadOnlyList<RecapPlayerRow> rows)
     {
+        static bool GivesQuick(string? role) => role != null && role.EndsWith("_quick", StringComparison.Ordinal);
+        static bool GivesAlac(string? role) => role != null && role.EndsWith("_alac", StringComparison.Ordinal);
+
         var pairCounts = new Dictionary<(string, string), int>();
-        foreach (var encounter in rows.GroupBy(r => r.EncounterId))
+        foreach (var subgroup in rows
+                     .Where(r => r.SquadGroup.HasValue && (GivesQuick(r.Role) || GivesAlac(r.Role)))
+                     .GroupBy(r => (r.EncounterId, r.SquadGroup)))
         {
-            var names = encounter.Select(r => r.AccountName).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
-            for (var i = 0; i < names.Count; i++)
+            var pairs = new HashSet<(string, string)>();
+            foreach (var quick in subgroup.Where(r => GivesQuick(r.Role)))
             {
-                for (var j = i + 1; j < names.Count; j++)
+                foreach (var alac in subgroup.Where(r => GivesAlac(r.Role) && r.AccountName != quick.AccountName))
                 {
-                    var key = (names[i], names[j]);
-                    pairCounts[key] = pairCounts.GetValueOrDefault(key) + 1;
+                    pairs.Add(string.CompareOrdinal(quick.AccountName, alac.AccountName) < 0
+                        ? (quick.AccountName, alac.AccountName)
+                        : (alac.AccountName, quick.AccountName));
                 }
+            }
+            foreach (var key in pairs)
+            {
+                pairCounts[key] = pairCounts.GetValueOrDefault(key) + 1;
             }
         }
 
@@ -304,7 +321,7 @@ public static class RecapStoryBuilder
 
         static string Pair((string A, string B) p) => $"{p.A} & {p.B}";
         return new RecapAward(
-            "Best Duo", "🤝", "Shared the most fights. Basically married.", true,
+            "Best Duo", "🤝", "The squad's favourite boon pair: quickness and alacrity for the same subgroup. Basically married.", true,
             Pair(top[0].Key), $"{top[0].Value:N0} fights together",
             top.Count > 1 ? Pair(top[1].Key) : null,
             top.Count > 1 ? $"{top[1].Value:N0} fights together" : null);
@@ -314,6 +331,13 @@ public static class RecapStoryBuilder
 
     public static string BossLabel(string bossName, bool isCM, bool isLegendaryCM) =>
         isLegendaryCM ? $"{bossName} (LCM)" : isCM ? $"{bossName} (CM)" : bossName;
+
+    public static string FormatDuration(double seconds) => seconds switch
+    {
+        >= 3600 => $"{seconds / 3600:F1} hours",
+        >= 120 => $"{seconds / 60:F0} minutes",
+        _ => $"{seconds:F0} seconds"
+    };
 
     public static string FormatLarge(double value) => value switch
     {
@@ -372,7 +396,8 @@ public record ProgYearRecap(
     List<ProgNightBest> NightlyBest,
     List<ProgChartGuide> ChartGuides,
     List<ProgAttendee> TopAttendees,
-    List<ProgMechanicShame> MechanicShame);
+    List<ProgMechanicShame> MechanicShame,
+    bool ShameIsDeaths = false);
 
 public record ProgMilestone(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
 

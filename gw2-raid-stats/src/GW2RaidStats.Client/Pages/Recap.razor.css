@@ -18,6 +18,14 @@
     user-select: none;
 }
 
+/* Fullscreen (for screen sharing): the stage fills the screen, nothing else is shown */
+.stage:fullscreen {
+    min-height: 100vh;
+    height: 100vh;
+    width: 100vw;
+    border-radius: 0;
+}
+
 .theme-intro  { --a1: #6366f1; --a2: #ec4899; --a3: #a855f7; --bg: #110b24; }
 .theme-grind  { --a1: #38bdf8; --a2: #6366f1; --a3: #22d3ee; --bg: #071426; }
 .theme-story  { --a1: #c084fc; --a2: #f472b6; --a3: #818cf8; --bg: #170b26; }

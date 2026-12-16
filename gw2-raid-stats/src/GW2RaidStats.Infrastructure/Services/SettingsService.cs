@@ -195,6 +195,25 @@ public class SettingsService
         }
     }
 
+    private static string RecapExcludedAccountsKey(int year) => $"recap_excluded_accounts_{year}";
+
+    /// <summary>
+    /// Accounts left out of one year's recap (e.g. members who stopped raiding), on top of the
+    /// usual guild member rules.
+    /// </summary>
+    public async Task<HashSet<string>> GetRecapExcludedAccountsAsync(int year, CancellationToken ct = default)
+    {
+        var value = await GetAsync(RecapExcludedAccountsKey(year), ct);
+        return new HashSet<string>(
+            (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    public Task SetRecapExcludedAccountsAsync(int year, IEnumerable<string> accounts, CancellationToken ct = default) =>
+        SetAsync(RecapExcludedAccountsKey(year),
+            string.Join(",", accounts.Select(a => a.Trim()).Where(a => a.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)),
+            ct);
+
     /// <summary>
     /// The current-year recap an admin has published early (before the year is over), or null.
     /// </summary>

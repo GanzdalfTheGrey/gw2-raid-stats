@@ -48,6 +48,14 @@
                         Preview @_publishStatus.CurrentYear recap
                     </MudButton>
                 </MudStack>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mt-4">
+                    <MudTextField @bind-Value="_excludedAccounts"
+                                  Label="@($"Leave out of the {_publishStatus.CurrentYear} recap")"
+                                  HelperText="Account names, comma separated (e.g. Name.1234, Other.5678)"
+                                  Variant="Variant.Outlined" Style="min-width: 420px" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingExcluded"
+                               OnClick="SaveExcludedAsync">Save</MudButton>
+                </MudStack>
             }
         </MudPaper>
     </MudItem>
@@ -412,6 +420,32 @@
 
     private record RecapPublishStatus(int CurrentYear, bool Published);
 
+    private string _excludedAccounts = "";
+    private bool _savingExcluded = false;
+
+    private async Task SaveExcludedAsync()
+    {
+        _savingExcluded = true;
+        try
+        {
+            var accounts = _excludedAccounts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            var response = await Http.PutAsJsonAsync($"api/recap/excluded/{_publishStatus!.CurrentYear}", accounts);
+            response.EnsureSuccessStatusCode();
+            _excludedAccounts = string.Join(", ", accounts);
+            Snackbar.Add(accounts.Count == 0
+                ? $"Nobody is left out of the {_publishStatus.CurrentYear} recap."
+                : $"Left out of the {_publishStatus.CurrentYear} recap: {_excludedAccounts}", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error saving: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _savingExcluded = false;
+        }
+    }
+
     private async Task LoadDataAsync()
     {
         _loading = true;
@@ -425,6 +459,11 @@
             await Task.WhenAll(funStatsTask, mechanicsTask, publishTask, yearsTask);
 
             _publishStatus = publishTask.Result;
+            if (_publishStatus != null)
+            {
+                var excluded = await Http.GetFromJsonAsync<List<string>>($"api/recap/excluded/{_publishStatus.CurrentYear}");
+                _excludedAccounts = string.Join(", ", excluded ?? new());
+            }
             _lineupYears = (yearsTask.Result ?? new())
                 .Append(DateTime.Now.Year)
                 .Append(_lineupYear)

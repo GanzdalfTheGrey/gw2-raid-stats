@@ -56,6 +56,7 @@ public class RecapService
 
         // Get included players and check boss filter setting
         var includedAccounts = await _includedPlayerService.GetIncludedAccountNamesAsync(ct);
+        includedAccounts.ExceptWith(await _settingsService.GetRecapExcludedAccountsAsync(year, ct));
         var includeAllBosses = await _settingsService.GetRecapIncludeAllBossesAsync(ct);
         var ignoredBosses = includeAllBosses
             ? new HashSet<(int, bool)>()
@@ -106,6 +107,9 @@ public class RecapService
                 x.pe.Healing,
                 x.pe.StackDistance,
                 x.pe.Role,
+                x.pe.SquadGroup,
+                x.pe.ResurrectTime,
+                x.pe.DownDurationMs,
                 x.e.BossName,
                 x.e.TriggerId,
                 x.e.IsCM,
@@ -276,7 +280,11 @@ public class RecapService
             .Select(pe => new RecapPlayerRow(
                 pe.AccountName, pe.EncounterId, pe.Profession, pe.Dps, pe.Damage, pe.Deaths, pe.Downs,
                 pe.DamageTaken, pe.Resurrects, pe.CondiCleanse, pe.BoonStrips, pe.Healing,
-                pe.BreakbarDamage ?? 0, pe.StackDistance, pe.Role, pe.Success, pe.EncounterTime))
+                pe.BreakbarDamage ?? 0, pe.StackDistance, pe.Role, pe.Success, pe.EncounterTime, pe.SquadGroup,
+                pe.ResurrectTime,
+                // Logs imported with older Elite Insights versions stored this 1000× too big
+                // (see migration 039); a downed time longer than the fight is one of those
+                pe.DownDurationMs > pe.DurationMs ? pe.DownDurationMs / 1000 : pe.DownDurationMs))
             .ToList();
 
         var calendar = RecapStoryBuilder.BuildCalendar(encounters);
@@ -607,33 +615,40 @@ public class RecapService
             .Take(5)
             .ToList();
 
-        // Mechanic hall of shame: the squad's most common failures and who led each one.
-        // HTCM uses the curated tracked list; other bosses use every boss mechanic.
-        var htcmShame = HtcmProgService.TrackedMechanics.Where(m => m != "Debilitated").ToList();
-        var mechanicQuery = _db.MechanicEvents
-            .Where(m => pullIds.Contains(m.EncounterId) && m.PlayerId != null);
-        if (isHtcm)
-        {
-            mechanicQuery = mechanicQuery.Where(m => htcmShame.Contains(m.MechanicName));
-        }
-        var mechanicEvents = (await mechanicQuery
-                .InnerJoin(_db.Players, (m, p) => m.PlayerId == p.Id,
-                    (m, p) => new { m.MechanicName, m.MechanicFullName, p.AccountName })
-                .ToListAsync(ct))
-            .Where(x => includedAccounts.Contains(x.AccountName) && !NonBossMechanics.Contains(x.MechanicName))
-            .ToList();
+        // Hall of shame: what actually killed the squad most, and who died to it most
+        var mechanicShame = await GetDeathCausesAsync(pullIds, includedAccounts, ct);
+        var shameIsDeaths = mechanicShame.Count > 0;
 
-        var mechanicShame = mechanicEvents
-            .GroupBy(x => x.MechanicName)
-            .Select(g =>
+        // Fallback when no death can be tied to a hit: the most common mechanic failures.
+        // HTCM uses the curated tracked list; other bosses use every boss mechanic.
+        if (!shameIsDeaths)
+        {
+            var htcmShame = HtcmProgService.TrackedMechanics.Where(m => m != "Debilitated").ToList();
+            var mechanicQuery = _db.MechanicEvents
+                .Where(m => pullIds.Contains(m.EncounterId) && m.PlayerId != null);
+            if (isHtcm)
             {
-                var top = g.GroupBy(x => x.AccountName).OrderByDescending(p => p.Count()).First();
-                var name = g.Select(x => x.MechanicFullName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? g.Key;
-                return new ProgMechanicShame(name, g.Count(), top.Key, top.Count());
-            })
-            .OrderByDescending(m => m.SquadTotal)
-            .Take(3)
-            .ToList();
+                mechanicQuery = mechanicQuery.Where(m => htcmShame.Contains(m.MechanicName));
+            }
+            var mechanicEvents = (await mechanicQuery
+                    .InnerJoin(_db.Players, (m, p) => m.PlayerId == p.Id,
+                        (m, p) => new { m.MechanicName, m.MechanicFullName, p.AccountName })
+                    .ToListAsync(ct))
+                .Where(x => includedAccounts.Contains(x.AccountName) && !NonBossMechanics.Contains(x.MechanicName))
+                .ToList();
+
+            mechanicShame = mechanicEvents
+                .GroupBy(x => x.MechanicName)
+                .Select(g =>
+                {
+                    var top = g.GroupBy(x => x.AccountName).OrderByDescending(p => p.Count()).First();
+                    var name = g.Select(x => x.MechanicFullName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? g.Key;
+                    return new ProgMechanicShame(name, g.Count(), top.Key, top.Count());
+                })
+                .OrderByDescending(m => m.SquadTotal)
+                .Take(3)
+                .ToList();
+        }
 
         return new ProgYearRecap(
             Key: boss.Key,
@@ -655,7 +670,69 @@ public class RecapService
             NightlyBest: nightlyBest,
             ChartGuides: isHtcm ? HtcmGuides : DecimaGuides,
             TopAttendees: topAttendees,
-            MechanicShame: mechanicShame);
+            MechanicShame: mechanicShame,
+            ShameIsDeaths: shameIsDeaths);
+    }
+
+    /// <summary>How long before going down a boss hit still counts as the cause of death.</summary>
+    private const int DeathCauseWindowMs = 2000;
+
+    /// <summary>
+    /// The top 3 causes of death across the pulls, with who died to each the most. A death is
+    /// blamed on the last boss hit ("*.H" mechanic) the player took within
+    /// <see cref="DeathCauseWindowMs"/> before going down (or dying outright). Deaths with no
+    /// such hit — mostly /gg at the end of a wipe — aren't counted.
+    /// </summary>
+    private async Task<List<ProgMechanicShame>> GetDeathCausesAsync(
+        List<Guid> pullIds, HashSet<string> includedAccounts, CancellationToken ct)
+    {
+        var events = (await _db.MechanicEvents
+                .Where(m => pullIds.Contains(m.EncounterId) && m.PlayerId != null
+                    && (m.MechanicName == "Dead" || m.MechanicName == "Downed" || m.MechanicName == "Got up"
+                        || m.MechanicName.EndsWith(".H")))
+                .InnerJoin(_db.Players, (m, p) => m.PlayerId == p.Id,
+                    (m, p) => new { m.EncounterId, p.AccountName, m.MechanicName, m.MechanicFullName, m.EventTimeMs })
+                .ToListAsync(ct))
+            .Where(x => includedAccounts.Contains(x.AccountName))
+            .ToList();
+
+        var deaths = new List<(string Cause, string AccountName)>();
+        foreach (var player in events.GroupBy(x => (x.EncounterId, x.AccountName)))
+        {
+            var timeline = player.OrderBy(x => x.EventTimeMs).ToList();
+            for (var i = 0; i < timeline.Count; i++)
+            {
+                if (timeline[i].MechanicName != "Dead") continue;
+                var deathMs = timeline[i].EventTimeMs;
+
+                // The death starts when they went down, if they did (and didn't get back up)
+                var startMs = deathMs;
+                for (var j = i - 1; j >= 0 && deathMs - timeline[j].EventTimeMs <= 60000; j--)
+                {
+                    if (timeline[j].MechanicName == "Got up" || timeline[j].MechanicName == "Dead") break;
+                    if (timeline[j].MechanicName == "Downed") { startMs = timeline[j].EventTimeMs; break; }
+                }
+
+                var hit = timeline.LastOrDefault(x => x.MechanicName.EndsWith(".H")
+                    && x.EventTimeMs <= startMs && startMs - x.EventTimeMs <= DeathCauseWindowMs);
+                if (hit != null)
+                {
+                    deaths.Add((string.IsNullOrWhiteSpace(hit.MechanicFullName) ? hit.MechanicName : hit.MechanicFullName,
+                        player.Key.AccountName));
+                }
+            }
+        }
+
+        return deaths
+            .GroupBy(d => d.Cause)
+            .Select(g =>
+            {
+                var top = g.GroupBy(d => d.AccountName).OrderByDescending(p => p.Count()).First();
+                return new ProgMechanicShame(g.Key, g.Count(), top.Key, top.Count());
+            })
+            .OrderByDescending(m => m.SquadTotal)
+            .Take(3)
+            .ToList();
     }
 
     private record ProgBoss(

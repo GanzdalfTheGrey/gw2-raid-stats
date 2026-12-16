@@ -11,14 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Yearly Recap is now "Wrapped".** Starting with 2026, the guild recap is a story told in chapters, with numbers that count up, confetti and a new look for each chapter.
   - **The Grind:** a calendar of every raid night, the biggest night of the year, and how the year compares with the last one.
   - **The Journey:** every boss you killed for the first time ever, the kill that took the most wipes, your nemesis and your longest fight.
-  - **Into the Void:** a whole chapter on HTCM prog. See every milestone you reached and when, your best pull night by night, the most dedicated raiders, and the mechanics that killed you most.
-  - **The Awards:** an awards ceremony with categories like Ride or Die, Lead Pumper, Most Improved, Floor Inspector, Glass Cannon, Night Owl, Best Duo and more, plus a Hall of Fame (and Shame).
+  - **Into the Void:** a whole chapter on HTCM prog. See every milestone you reached and when, your best pull night by night, the most dedicated raiders, and what actually killed you most.
+  - **The Awards:** an awards ceremony with categories like Ride or Die, Lead Pumper, Most Improved, Floor Inspector, Glass Cannon, Night Owl, Best Duo and more, plus a Hall of Fame (and Shame). Best Duo goes to the squad's favourite quickness and alacrity pair.
   - A final summary card that's made to be screenshotted.
   - Tap the left or right side of the recap to go back or forward.
+  - A Fullscreen button (or press F) shows only the recap, for screen sharing.
 
 ### Fixed
 - **Yearly Recap:** the newest elite specs now count towards their class in "favourite class" (for example, Paragon counts as Warrior).
 - **Yearly Recap:** raids on New Year's Eve now count towards the year they happened in.
+- **Downed time** on logs from before August 2026 was 1000 times too high.
 - **HTCM Prog and Mechanic Search:** Orb Push and Mordremoth Shockwave counts were far too low when several pulls were counted together. They now add up every pull properly.
 
 ## [1.19.2] - 2026-11-30

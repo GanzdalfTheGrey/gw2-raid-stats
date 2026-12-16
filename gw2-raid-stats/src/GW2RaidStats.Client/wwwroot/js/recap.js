@@ -55,7 +55,8 @@ window.recapFx = (function () {
             });
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            document.body.appendChild(canvas);
+            // In fullscreen only the fullscreen element is drawn, so the overlay has to live inside it
+            (document.fullscreenElement || document.body).appendChild(canvas);
             const ctx = canvas.getContext('2d');
             const colors = opts.colors || ['#f59e0b', '#ec4899', '#8b5cf6', '#22d3ee', '#10b981', '#f43f5e'];
             const pieces = Array.from({ length: opts.count }, () => ({
@@ -93,5 +94,14 @@ window.recapFx = (function () {
         }, opts.delay);
     }
 
-    return { countUp, confetti };
+    // Shows el fullscreen (hiding the site and browser chrome), or leaves fullscreen.
+    function toggleFullscreen(el) {
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else if (el && el.requestFullscreen) {
+            el.requestFullscreen().catch(() => { });
+        }
+    }
+
+    return { countUp, confetti, toggleFullscreen };
 })();

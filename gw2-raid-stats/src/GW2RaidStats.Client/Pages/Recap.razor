@@ -105,8 +105,10 @@ else
         </MudTooltip>
         <MudText Typo="Typo.caption" Color="Color.Secondary">
             <MudIcon Icon="@Icons.Material.Filled.Keyboard" Size="Size.Small" Class="mr-1" Style="vertical-align: middle;" />
-            Arrow keys or tap the sides to navigate
+            Arrow keys or tap the sides to navigate · F for fullscreen
         </MudText>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Fullscreen"
+                   OnClick="ToggleFullscreen">Fullscreen</MudButton>
         <MudSelect T="int" Value="Year" ValueChanged="OnYearChanged" Dense="true" Label="Year" Style="width: 100px;">
             @foreach (var y in YearOptions)
             {
@@ -308,9 +310,18 @@ else
                 @foreach (var m in _recap!.Prog!.MechanicShame)
                 {
                     <div class="shame-card" style="animation-delay: @(0.3 + i++ * 0.3)s">
-                        <div class="shame-total">@m.SquadTotal.ToString("N0")×</div>
-                        <div class="shame-name">@m.MechanicName</div>
-                        <div class="shame-who">led by <strong>@m.TopOffender</strong> (@m.TopOffenderCount)</div>
+                        @if (_recap.Prog.ShameIsDeaths)
+                        {
+                            <div class="shame-total">@m.SquadTotal.ToString("N0") deaths</div>
+                            <div class="shame-name">@m.MechanicName</div>
+                            <div class="shame-who">most often <strong>@m.TopOffender</strong> (@m.TopOffenderCount)</div>
+                        }
+                        else
+                        {
+                            <div class="shame-total">@m.SquadTotal.ToString("N0")×</div>
+                            <div class="shame-name">@m.MechanicName</div>
+                            <div class="shame-who">led by <strong>@m.TopOffender</strong> (@m.TopOffenderCount)</div>
+                        }
                     </div>
                 }
             </div>
@@ -668,8 +679,25 @@ else
     }
 
     [JSInvokable]
+    private async Task ToggleFullscreen()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("recapFx.toggleFullscreen", _stageRef);
+        }
+        catch (JSException)
+        {
+            // Fullscreen not supported or refused by the browser
+        }
+    }
+
     public void HandleKeyDown(string key)
     {
+        if (key == "F")
+        {
+            _ = ToggleFullscreen();
+            return;
+        }
         if (key == "ArrowRight" || key == "Space")
         {
             NextSlide();
@@ -1047,7 +1075,8 @@ else
         List<ProgNightBestDto> NightlyBest,
         List<ProgChartGuideDto> ChartGuides,
         List<ProgAttendeeDto> TopAttendees,
-        List<ProgMechanicShameDto> MechanicShame);
+        List<ProgMechanicShameDto> MechanicShame,
+        bool ShameIsDeaths = false);
     public record ProgMilestoneDto(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
     public record ProgNightBestDto(DateTime Date, int Pulls, double ProgressPct, string Label);
     public record ProgChartGuideDto(string Label, double ProgressPct);

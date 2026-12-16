@@ -38,6 +38,26 @@ public class RecapController : ControllerBase
     }
 
     /// <summary>
+    /// Accounts left out of one year's recap
+    /// </summary>
+    [HttpGet("excluded/{year:int}")]
+    public async Task<ActionResult<List<string>>> GetExcludedAccounts(int year, CancellationToken ct)
+    {
+        var accounts = await _settingsService.GetRecapExcludedAccountsAsync(year, ct);
+        return Ok(accounts.OrderBy(a => a, StringComparer.OrdinalIgnoreCase).ToList());
+    }
+
+    /// <summary>
+    /// Set the accounts left out of one year's recap
+    /// </summary>
+    [HttpPut("excluded/{year:int}")]
+    public async Task<ActionResult> SetExcludedAccounts(int year, [FromBody] List<string> accounts, CancellationToken ct)
+    {
+        await _settingsService.SetRecapExcludedAccountsAsync(year, accounts, ct);
+        return NoContent();
+    }
+
+    /// <summary>
     /// Get available years for recap
     /// </summary>
     [HttpGet("years")]
