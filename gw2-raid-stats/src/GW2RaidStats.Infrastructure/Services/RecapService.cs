@@ -12,53 +12,6 @@ public class RecapService
     private readonly SettingsService _settingsService;
     private readonly RecapFunStatsService _funStatsService;
 
-    // Mapping from elite specializations to base professions
-    private static readonly Dictionary<string, string> SpecToBaseClass = new(StringComparer.OrdinalIgnoreCase)
-    {
-        // Mesmer
-        { "Chronomancer", "Mesmer" },
-        { "Mirage", "Mesmer" },
-        { "Virtuoso", "Mesmer" },
-        // Guardian
-        { "Dragonhunter", "Guardian" },
-        { "Firebrand", "Guardian" },
-        { "Willbender", "Guardian" },
-        // Warrior
-        { "Berserker", "Warrior" },
-        { "Spellbreaker", "Warrior" },
-        { "Bladesworn", "Warrior" },
-        // Revenant
-        { "Herald", "Revenant" },
-        { "Renegade", "Revenant" },
-        { "Vindicator", "Revenant" },
-        // Ranger
-        { "Druid", "Ranger" },
-        { "Soulbeast", "Ranger" },
-        { "Untamed", "Ranger" },
-        // Thief
-        { "Daredevil", "Thief" },
-        { "Deadeye", "Thief" },
-        { "Specter", "Thief" },
-        // Engineer
-        { "Scrapper", "Engineer" },
-        { "Holosmith", "Engineer" },
-        { "Mechanist", "Engineer" },
-        // Necromancer
-        { "Reaper", "Necromancer" },
-        { "Scourge", "Necromancer" },
-        { "Harbinger", "Necromancer" },
-        // Elementalist
-        { "Tempest", "Elementalist" },
-        { "Weaver", "Elementalist" },
-        { "Catalyst", "Elementalist" },
-    };
-
-    // Base professions (for when someone plays core)
-    private static readonly HashSet<string> BaseProfessions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Mesmer", "Guardian", "Warrior", "Revenant", "Ranger", "Thief", "Engineer", "Necromancer", "Elementalist"
-    };
-
     public RecapService(
         RaidStatsDb db,
         IncludedPlayerService includedPlayerService,
@@ -73,20 +26,26 @@ public class RecapService
         _funStatsService = funStatsService;
     }
 
-    private static string GetBaseClass(string profession)
+    private static string GetBaseClass(string profession) => ProfessionHelper.GetBaseClass(profession);
+
+    /// <summary>
+    /// A recap year runs from midnight Jan 1 to midnight Jan 1 in the guild's time zone, so a
+    /// New Year's Eve raid night (which runs past midnight UTC) stays in the year it belongs to.
+    /// </summary>
+    private static (DateTimeOffset Start, DateTimeOffset End) GetYearBounds(int year)
     {
-        if (SpecToBaseClass.TryGetValue(profession, out var baseClass))
+        static DateTimeOffset LocalMidnight(int y)
         {
-            return baseClass;
+            var local = new DateTime(y, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+            return new DateTimeOffset(local, HtcmProgService.SessionTimeZone.GetUtcOffset(local));
         }
-        // If it's already a base class or unknown, return as-is
-        return BaseProfessions.Contains(profession) ? profession : profession;
+
+        return (LocalMidnight(year), LocalMidnight(year + 1));
     }
 
     public async Task<YearlyRecap> GetYearlyRecapAsync(int year, CancellationToken ct = default)
     {
-        var yearStart = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var yearEnd = new DateTimeOffset(year + 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var (yearStart, yearEnd) = GetYearBounds(year);
 
         // Get included players and check boss filter setting
         var includedAccounts = await _includedPlayerService.GetIncludedAccountNamesAsync(ct);
@@ -134,6 +93,12 @@ public class RecapService
                 x.pe.BreakbarDamage,
                 x.pe.Resurrects,
                 x.pe.DamageTaken,
+                x.pe.Downs,
+                x.pe.CondiCleanse,
+                x.pe.BoonStrips,
+                x.pe.Healing,
+                x.pe.StackDistance,
+                x.pe.Role,
                 x.e.BossName,
                 x.e.TriggerId,
                 x.e.IsCM,
@@ -297,7 +262,30 @@ public class RecapService
         );
 
         // Get fun stats (mechanic-based achievements)
-        var funStatsAchievements = await GetFunStatsAchievementsAsync(year, includedAccounts, ct);
+        var (funStatsAchievements, funStatAwards) = await GetFunStatsAchievementsAsync(year, includedAccounts, ct);
+
+        // ----- 2026 story sections -----
+        var rows = playerEncounters
+            .Select(pe => new RecapPlayerRow(
+                pe.AccountName, pe.EncounterId, pe.Profession, pe.Dps, pe.Damage, pe.Deaths, pe.Downs,
+                pe.DamageTaken, pe.Resurrects, pe.CondiCleanse, pe.BoonStrips, pe.Healing,
+                pe.BreakbarDamage ?? 0, pe.StackDistance, pe.Role, pe.Success, pe.EncounterTime))
+            .ToList();
+
+        var calendar = RecapStoryBuilder.BuildCalendar(encounters);
+        var killedBeforeYear = (await _db.Encounters
+                .Where(e => e.Success && e.EncounterTime < yearStart)
+                .Select(e => new { e.TriggerId, e.IsCM, e.IsLegendaryCM })
+                .Distinct()
+                .ToListAsync(ct))
+            .Select(k => (k.TriggerId, k.IsCM, k.IsLegendaryCM))
+            .ToHashSet();
+
+        var awards = RecapStoryBuilder.BuildAwards(rows, totalEncounters);
+        awards.AddRange(funStatAwards);
+
+        var previousYear = await GetYearComparisonAsync(year - 1, playerIds, ignoredBosses, ct);
+        var htcm = await GetHtcmYearRecapAsync(yearStart, yearEnd, includedAccounts, ct);
 
         return new YearlyRecap(
             Year: year,
@@ -331,16 +319,25 @@ public class RecapService
             TopBaseClasses: baseClassPlays.Take(5).ToList(),
             TopSubclasses: subclassPlays.Take(5).ToList(),
             FunFacts: funFacts,
-            FunStatsAchievements: funStatsAchievements
+            FunStatsAchievements: funStatsAchievements,
+            RaidNights: calendar.Count,
+            RaidCalendar: calendar,
+            BiggestNight: RecapStoryBuilder.BuildBiggestNight(encounters, rows),
+            BusiestMonth: RecapStoryBuilder.BuildBusiestMonth(encounters),
+            FirstKills: RecapStoryBuilder.BuildFirstKills(encounters, killedBeforeYear),
+            PreviousYear: previousYear,
+            Awards: awards,
+            Htcm: htcm
         );
     }
 
-    private async Task<List<FunStatAchievement>> GetFunStatsAchievementsAsync(
+    private async Task<(List<FunStatAchievement> Achievements, List<RecapAward> Awards)> GetFunStatsAchievementsAsync(
         int year,
         HashSet<string> includedAccounts,
         CancellationToken ct)
     {
         var achievements = new List<FunStatAchievement>();
+        var awards = new List<RecapAward>();
 
         // Get enabled fun stats
         var enabledStats = await _funStatsService.GetEnabledAsync(ct);
@@ -352,10 +349,11 @@ public class RecapService
                 stat.MechanicName,
                 year,
                 includedAccounts,
-                limit: 1,
+                limit: 2,
                 ct);
 
             var winner = leaderboard.FirstOrDefault();
+            var runnerUp = leaderboard.Skip(1).FirstOrDefault(r => r.Count > 0);
             if (winner != null && winner.Count > 0)
             {
                 achievements.Add(new FunStatAchievement(
@@ -366,15 +364,204 @@ public class RecapService
                     winner.AccountName,
                     winner.Count
                 ));
+                awards.Add(new RecapAward(
+                    stat.DisplayTitle,
+                    stat.IsPositive ? "🏆" : "🤡",
+                    stat.Description ?? stat.MechanicName,
+                    stat.IsPositive,
+                    winner.AccountName,
+                    $"{winner.Count:N0} × {stat.MechanicName}",
+                    runnerUp?.AccountName,
+                    runnerUp != null ? $"{runnerUp.Count:N0} × {stat.MechanicName}" : null));
             }
         }
 
-        return achievements;
+        return (achievements, awards);
     }
 
+    /// <summary>
+    /// Headline numbers for another year, used for the "vs last year" slide. Null when that
+    /// year has no encounters.
+    /// </summary>
+    private async Task<RecapYearComparison?> GetYearComparisonAsync(
+        int year,
+        List<Guid> playerIds,
+        HashSet<(int, bool)> ignoredBosses,
+        CancellationToken ct)
+    {
+        var (start, end) = GetYearBounds(year);
+
+        var encounters = (await _db.Encounters
+                .Where(e => e.EncounterTime >= start && e.EncounterTime < end)
+                .Select(e => new { e.Id, e.TriggerId, e.IsCM, e.Success, e.DurationMs, e.EncounterTime })
+                .ToListAsync(ct))
+            .Where(e => !ignoredBosses.Contains((e.TriggerId, e.IsCM)))
+            .ToList();
+
+        if (encounters.Count == 0) return null;
+
+        var ids = encounters.Select(e => e.Id).ToList();
+        var players = await _db.PlayerEncounters
+            .Where(pe => ids.Contains(pe.EncounterId) && playerIds.Contains(pe.PlayerId))
+            .Select(pe => new { pe.PlayerId, pe.Deaths })
+            .ToListAsync(ct);
+
+        return new RecapYearComparison(
+            year,
+            encounters.Count,
+            encounters.Count(e => e.Success),
+            encounters.Sum(e => (long)e.DurationMs) / 3600000.0,
+            encounters.Select(e => HtcmProgService.GetSessionDate(e.EncounterTime)).Distinct().Count(),
+            players.Sum(p => p.Deaths),
+            players.Select(p => p.PlayerId).Distinct().Count());
+    }
+
+    // HTCM milestones in fight order. Giants uses the per-giant phase name so pulls parsed
+    // by older EI versions ("Void Giant 1") still count.
+    private static readonly (string Label, string Phase)[] HtcmMilestones =
+    {
+        ("Jormag", "Jormag"),
+        ("Primordus", "Primordus"),
+        ("Kralkatorrik", "Kralkatorrik"),
+        ("Void Time Caster", "Void Time Caster"),
+        ("Mordremoth", "Mordremoth"),
+        ("Giants", "Void Giant 1"),
+        ("Zhaitan", "Zhaitan"),
+        ("Void Saltspray Dragon", "Void Saltspray Dragon"),
+        ("Soo-Won", "Soo-Won 1"),
+        ("Void Amalgamate", "Void Amalgamate"),
+        ("Soo-Won (final phase)", "Soo-Won 2"),
+    };
+
+    /// <summary>
+    /// The guild's Harvest Temple CM journey for the year. Null when there were no HTCM pulls.
+    /// HTCM is always included here, even when it is on the ignored bosses list.
+    /// </summary>
+    private async Task<HtcmYearRecap?> GetHtcmYearRecapAsync(
+        DateTimeOffset yearStart,
+        DateTimeOffset yearEnd,
+        HashSet<string> includedAccounts,
+        CancellationToken ct)
+    {
+        var allPulls = await _db.Encounters
+            .Where(e => e.TriggerId == HtcmProgService.HtcmTriggerId && e.IsCM
+                        && e.DurationMs >= HtcmProgService.MinDurationMs
+                        && e.EncounterTime < yearEnd)
+            .Select(e => new { e.Id, e.EncounterTime, e.DurationMs, e.Success, e.FurthestPhase, e.BossHealthPercentRemaining })
+            .ToListAsync(ct);
+
+        var pulls = allPulls
+            .Where(e => e.EncounterTime >= yearStart)
+            .OrderBy(e => e.EncounterTime)
+            .Select(e => new
+            {
+                e.Id, e.EncounterTime, e.DurationMs, e.Success, e.BossHealthPercentRemaining,
+                Phase = e.FurthestPhase ?? "Unknown",
+                PhaseIndex = e.Success ? 1000 : HtcmProgService.GetCanonicalPhaseIndex(e.FurthestPhase),
+                Night = HtcmProgService.GetSessionDate(e.EncounterTime)
+            })
+            .ToList();
+
+        if (pulls.Count == 0) return null;
+
+        var bestBeforeYear = allPulls
+            .Where(e => e.EncounterTime < yearStart)
+            .Select(e => e.Success ? 1000 : HtcmProgService.GetCanonicalPhaseIndex(e.FurthestPhase))
+            .DefaultIfEmpty(0)
+            .Max();
+
+        // First time each milestone was reached this year
+        var milestones = new List<HtcmMilestone>();
+        foreach (var (label, phase) in HtcmMilestones)
+        {
+            var threshold = HtcmProgService.GetCanonicalPhaseIndex(phase);
+            var index = pulls.FindIndex(p => p.PhaseIndex >= threshold);
+            if (index < 0) break;
+            milestones.Add(new HtcmMilestone(label, pulls[index].Night, index + 1, bestBeforeYear < threshold));
+        }
+        var killIndex = pulls.FindIndex(p => p.Success);
+        if (killIndex >= 0)
+        {
+            milestones.Add(new HtcmMilestone("KILL", pulls[killIndex].Night, killIndex + 1, bestBeforeYear < 1000));
+        }
+
+        var best = pulls
+            .OrderByDescending(p => p.PhaseIndex)
+            .ThenBy(p => p.BossHealthPercentRemaining ?? 100)
+            .First();
+
+        var nightlyBest = pulls
+            .GroupBy(p => p.Night)
+            .Select(g =>
+            {
+                var top = g.OrderByDescending(p => p.PhaseIndex).First();
+                return new HtcmNightBest(g.Key, g.Count(), top.PhaseIndex, top.Success ? "Kill" : top.Phase);
+            })
+            .ToList();
+
+        // Who was there
+        var pullIds = pulls.Select(p => p.Id).ToList();
+        var nightById = pulls.ToDictionary(p => p.Id, p => p.Night);
+        var participants = (await _db.PlayerEncounters
+                .Where(pe => pullIds.Contains(pe.EncounterId))
+                .InnerJoin(_db.Players, (pe, p) => pe.PlayerId == p.Id, (pe, p) => new { pe.EncounterId, p.AccountName })
+                .ToListAsync(ct))
+            .Where(x => includedAccounts.Contains(x.AccountName))
+            .ToList();
+
+        var topAttendees = participants
+            .GroupBy(x => x.AccountName)
+            .Select(g => new HtcmAttendee(g.Key, g.Select(x => nightById[x.EncounterId]).Distinct().Count(), g.Count()))
+            .OrderByDescending(a => a.Nights)
+            .ThenByDescending(a => a.Pulls)
+            .Take(5)
+            .ToList();
+
+        // Mechanic hall of shame: the squad's most common failures and who led each one
+        var shameMechanics = HtcmProgService.TrackedMechanics.Where(m => m != "Debilitated").ToList();
+        var mechanicEvents = (await _db.MechanicEvents
+                .Where(m => pullIds.Contains(m.EncounterId) && m.PlayerId != null && shameMechanics.Contains(m.MechanicName))
+                .InnerJoin(_db.Players, (m, p) => m.PlayerId == p.Id,
+                    (m, p) => new { m.MechanicName, m.MechanicFullName, p.AccountName })
+                .ToListAsync(ct))
+            .Where(x => includedAccounts.Contains(x.AccountName))
+            .ToList();
+
+        var mechanicShame = mechanicEvents
+            .GroupBy(x => x.MechanicName)
+            .Select(g =>
+            {
+                var top = g.GroupBy(x => x.AccountName).OrderByDescending(p => p.Count()).First();
+                var name = g.Select(x => x.MechanicFullName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? g.Key;
+                return new HtcmMechanicShame(name, g.Count(), top.Key, top.Count());
+            })
+            .OrderByDescending(m => m.SquadTotal)
+            .Take(3)
+            .ToList();
+
+        return new HtcmYearRecap(
+            TotalPulls: pulls.Count,
+            Nights: nightlyBest.Count,
+            Hours: pulls.Sum(p => (long)p.DurationMs) / 3600000.0,
+            Killed: killIndex >= 0,
+            FirstKillDate: killIndex >= 0 ? pulls[killIndex].Night : null,
+            BestPhase: best.Success ? "Kill" : best.Phase,
+            BestBossHpRemaining: best.BossHealthPercentRemaining ?? 100,
+            BestPullDate: best.Night,
+            Milestones: milestones,
+            NightlyBest: nightlyBest,
+            TopAttendees: topAttendees,
+            MechanicShame: mechanicShame);
+    }
+
+    /// <summary>
+    /// Years with a recap available to everyone: completed years, plus the current year
+    /// once an admin has published it.
+    /// </summary>
     public async Task<List<int>> GetAvailableYearsAsync(CancellationToken ct = default)
     {
         var currentYear = DateTime.UtcNow.Year;
+        var publishedYear = await _settingsService.GetRecapPublishedYearAsync(ct);
 
         var years = await _db.Encounters
             .Select(e => e.EncounterTime.Year)
@@ -382,8 +569,7 @@ public class RecapService
             .OrderByDescending(y => y)
             .ToListAsync(ct);
 
-        // Exclude the current year since it's still ongoing
-        return years.Where(y => y < currentYear).ToList();
+        return years.Where(y => y < currentYear || y == publishedYear).ToList();
     }
 
     private static List<string> GenerateFunFacts(
@@ -481,7 +667,15 @@ public record YearlyRecap(
     List<ClassPlayStat>? TopBaseClasses = null,
     List<ClassPlayStat>? TopSubclasses = null,
     List<string>? FunFacts = null,
-    List<FunStatAchievement>? FunStatsAchievements = null
+    List<FunStatAchievement>? FunStatsAchievements = null,
+    int RaidNights = 0,
+    List<RecapRaidDay>? RaidCalendar = null,
+    RecapRaidNight? BiggestNight = null,
+    RecapMonthStat? BusiestMonth = null,
+    List<RecapFirstKill>? FirstKills = null,
+    RecapYearComparison? PreviousYear = null,
+    List<RecapAward>? Awards = null,
+    HtcmYearRecap? Htcm = null
 );
 
 public record BossKillStat(string BossName, bool IsCM, int Kills);

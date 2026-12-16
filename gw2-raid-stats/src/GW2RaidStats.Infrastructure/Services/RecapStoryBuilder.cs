@@ -1,0 +1,374 @@
+using GW2RaidStats.Infrastructure.Database.Entities;
+
+namespace GW2RaidStats.Infrastructure.Services;
+
+/// <summary>
+/// One guild member's stats for one encounter, flattened for the in-memory recap calculations.
+/// </summary>
+public record RecapPlayerRow(
+    string AccountName,
+    Guid EncounterId,
+    string Profession,
+    int Dps,
+    long Damage,
+    int Deaths,
+    int Downs,
+    long DamageTaken,
+    int Resurrects,
+    int CondiCleanse,
+    int BoonStrips,
+    int Healing,
+    decimal BreakbarDamage,
+    decimal? StackDistance,
+    string? Role,
+    bool Success,
+    DateTimeOffset EncounterTime);
+
+/// <summary>
+/// Pure, in-memory calculations for the "year as a story" and awards sections of the
+/// yearly recap. Kept separate from <see cref="RecapService"/> so the DB access and the
+/// storytelling logic can be read independently.
+/// </summary>
+public static class RecapStoryBuilder
+{
+    // ----- Year as a story -----
+
+    public static List<RecapRaidDay> BuildCalendar(IReadOnlyList<EncounterEntity> encounters) =>
+        encounters
+            .GroupBy(e => HtcmProgService.GetSessionDate(e.EncounterTime))
+            .OrderBy(g => g.Key)
+            .Select(g => new RecapRaidDay(g.Key, g.Count(), g.Count(e => e.Success)))
+            .ToList();
+
+    public static RecapRaidNight? BuildBiggestNight(IReadOnlyList<EncounterEntity> encounters, IReadOnlyList<RecapPlayerRow> rows)
+    {
+        var night = encounters
+            .GroupBy(e => HtcmProgService.GetSessionDate(e.EncounterTime))
+            .OrderByDescending(g => g.Count(e => e.Success))
+            .ThenByDescending(g => g.Count())
+            .FirstOrDefault();
+        if (night == null) return null;
+
+        var ids = night.Select(e => e.Id).ToHashSet();
+        var start = night.Min(e => e.EncounterTime);
+        var end = night.Max(e => e.EncounterTime.AddMilliseconds(e.DurationMs));
+
+        return new RecapRaidNight(
+            night.Key,
+            night.Count(e => e.Success),
+            night.Count(e => !e.Success),
+            (end - start).TotalHours,
+            rows.Where(r => ids.Contains(r.EncounterId)).Select(r => r.AccountName).Distinct().Count(),
+            night.Where(e => e.Success).OrderBy(e => e.EncounterTime).Select(e => BossLabel(e.BossName, e.IsCM, e.IsLegendaryCM)).Distinct().ToList());
+    }
+
+    public static RecapMonthStat? BuildBusiestMonth(IReadOnlyList<EncounterEntity> encounters) =>
+        encounters
+            .GroupBy(e => HtcmProgService.GetSessionDate(e.EncounterTime).Month)
+            .Select(g => new RecapMonthStat(g.Key, g.Count(), g.Count(e => e.Success)))
+            .OrderByDescending(m => m.Encounters)
+            .FirstOrDefault();
+
+    /// <summary>
+    /// The first kill of each boss/mode this year, with how many wipes it took to get there and
+    /// whether the guild had ever killed it before this year.
+    /// </summary>
+    public static List<RecapFirstKill> BuildFirstKills(
+        IReadOnlyList<EncounterEntity> encounters,
+        HashSet<(int TriggerId, bool IsCM, bool IsLegendaryCM)> killedBeforeYear)
+    {
+        return encounters
+            .GroupBy(e => (e.TriggerId, e.IsCM, e.IsLegendaryCM))
+            .Where(g => g.Any(e => e.Success))
+            .Select(g =>
+            {
+                var ordered = g.OrderBy(e => e.EncounterTime).ToList();
+                var firstKill = ordered.First(e => e.Success);
+                var wipesBefore = ordered.TakeWhile(e => !e.Success).Count();
+                return new RecapFirstKill(
+                    BossLabel(firstKill.BossName, g.Key.IsCM, g.Key.IsLegendaryCM),
+                    g.Key.IsCM,
+                    HtcmProgService.GetSessionDate(firstKill.EncounterTime),
+                    wipesBefore,
+                    !killedBeforeYear.Contains(g.Key));
+            })
+            .OrderBy(f => f.Date)
+            .ToList();
+    }
+
+    // ----- Awards -----
+
+    private const string PureDps = "pure_dps";
+
+    /// <summary>
+    /// Builds the awards ceremony. Each award names a winner and a runner-up; an award is
+    /// skipped when nobody qualifies. Rate-based awards require a minimum number of fights
+    /// so someone who joined twice can't win "Unkillable".
+    /// </summary>
+    public static List<RecapAward> BuildAwards(IReadOnlyList<RecapPlayerRow> rows, int totalEncounters)
+    {
+        var awards = new List<RecapAward>();
+        if (rows.Count == 0) return awards;
+
+        var minFights = Math.Max(15, totalEncounters / 10);
+        var players = rows.GroupBy(r => r.AccountName).ToList();
+        var regulars = players.Where(g => g.Count() >= minFights).ToList();
+
+        void Add(string title, string emoji, string flavor, bool positive,
+            IEnumerable<(string Name, double Score, string Value)> ranked)
+        {
+            var top = ranked.Where(x => x.Score > 0).OrderByDescending(x => x.Score).Take(2).ToList();
+            if (top.Count == 0) return;
+            awards.Add(new RecapAward(
+                title, emoji, flavor, positive,
+                top[0].Name, top[0].Value,
+                top.Count > 1 ? top[1].Name : null,
+                top.Count > 1 ? top[1].Value : null));
+        }
+
+        // Ride or Die: most raid nights attended
+        var totalNights = rows.Select(r => HtcmProgService.GetSessionDate(r.EncounterTime)).Distinct().Count();
+        Add("Ride or Die", "🫡", "Never missed a raid night (well, almost)", true,
+            players.Select(g =>
+            {
+                var nights = g.Select(r => HtcmProgService.GetSessionDate(r.EncounterTime)).Distinct().Count();
+                return (g.Key, (double)nights, $"{nights} of {totalNights} raid nights");
+            }));
+
+        // Lead Pumper: best average DPS on kills while playing pure DPS
+        var dpsKillsByPlayer = rows
+            .Where(r => r.Success && r.Role == PureDps)
+            .GroupBy(r => r.AccountName)
+            .Where(g => g.Count() >= minFights)
+            .ToList();
+        Add("Lead Pumper", "💥", "Highest average DPS on kills while playing DPS", true,
+            dpsKillsByPlayer.Select(g =>
+            {
+                var avg = g.Average(r => r.Dps);
+                return (g.Key, avg, $"{avg:N0} average DPS");
+            }));
+
+        // Most Improved: DPS on kills, second half of the year vs the first half
+        Add("Most Improved", "📈", "Biggest DPS gain from the first half of the year to the second", true,
+            rows.Where(r => r.Success && r.Role == PureDps)
+                .GroupBy(r => r.AccountName)
+                .Select(g =>
+                {
+                    var h1 = g.Where(r => HtcmProgService.GetSessionDate(r.EncounterTime).Month <= 6).ToList();
+                    var h2 = g.Where(r => HtcmProgService.GetSessionDate(r.EncounterTime).Month > 6).ToList();
+                    if (h1.Count < 10 || h2.Count < 10) return (g.Key, 0.0, "");
+                    var before = h1.Average(r => r.Dps);
+                    var after = h2.Average(r => r.Dps);
+                    var gain = before > 0 ? (after - before) / before * 100 : 0;
+                    return (g.Key, gain, $"+{gain:F0}% ({before:N0} → {after:N0} DPS)");
+                }));
+
+        // Guardian Angel: most resurrects
+        Add("Guardian Angel", "😇", "Picked the most people up off the floor", true,
+            players.Select(g =>
+            {
+                var res = g.Sum(r => r.Resurrects);
+                return (g.Key, (double)res, $"{res:N0} resurrects");
+            }));
+
+        // Floor Inspector: most downs
+        Add("Floor Inspector", "🧎", "Thoroughly inspected the floor of every raid wing", false,
+            players.Select(g =>
+            {
+                var downs = g.Sum(r => r.Downs);
+                return (g.Key, (double)downs, $"{downs:N0} downs");
+            }));
+
+        // Unkillable: fewest deaths per fight
+        Add("Unkillable", "🪨", "Fewest deaths per fight", true,
+            regulars.Select(g =>
+            {
+                var deaths = g.Sum(r => r.Deaths);
+                var fights = g.Count();
+                // Score: higher is better. Zero deaths beats everything.
+                var score = deaths == 0 ? fights * 1000.0 : (double)fights / deaths;
+                var value = deaths == 0
+                    ? $"0 deaths in {fights:N0} fights"
+                    : $"1 death every {(double)fights / deaths:F1} fights";
+                return (g.Key, score, value);
+            }));
+
+        // Glass Cannon: among the top half of DPS players, took the most damage per fight
+        var topHalfDps = dpsKillsByPlayer
+            .OrderByDescending(g => g.Average(r => r.Dps))
+            .Take(Math.Max(1, (dpsKillsByPlayer.Count + 1) / 2))
+            .Select(g => g.Key)
+            .ToHashSet();
+        Add("Glass Cannon", "🍷", "Hits like a truck, folds like a lawn chair", false,
+            regulars.Where(g => topHalfDps.Contains(g.Key)).Select(g =>
+            {
+                var avg = g.Average(r => (double)r.DamageTaken);
+                return (g.Key, avg, $"{FormatLarge(avg)} damage taken per fight");
+            }));
+
+        // Night Owl: most fights started after midnight (guild time)
+        Add("Night Owl", "🦉", "Most pulls after midnight", true,
+            players.Select(g =>
+            {
+                var late = g.Count(r => TimeZoneInfo.ConvertTime(r.EncounterTime, HtcmProgService.SessionTimeZone).Hour < 5);
+                return (g.Key, (double)late, $"{late:N0} pulls after midnight");
+            }));
+
+        // Shapeshifter: most different specs
+        Add("Shapeshifter", "🎭", "Played the most different specializations", true,
+            players.Select(g =>
+            {
+                var specs = g.Select(r => r.Profession).Distinct().Count();
+                return (g.Key, (double)specs, $"{specs} different specs");
+            }));
+
+        // One-Trick Pony: highest share of fights on a single spec
+        Add("One-Trick Pony", "🐴", "Why play anything else?", true,
+            regulars.Select(g =>
+            {
+                var fav = g.GroupBy(r => r.Profession).OrderByDescending(s => s.Count()).First();
+                var pct = (double)fav.Count() / g.Count() * 100;
+                return (g.Key, pct, $"{pct:F0}% of fights on {fav.Key}");
+            }));
+
+        // Cleanse Machine: most condition cleanses
+        Add("Cleanse Machine", "🧼", "Scrubbed away the most conditions", true,
+            players.Select(g =>
+            {
+                var cleanses = g.Sum(r => r.CondiCleanse);
+                return (g.Key, (double)cleanses, $"{cleanses:N0} conditions cleansed");
+            }));
+
+        // Boon Thief: most boon strips
+        Add("Boon Thief", "🦝", "Stole the most boons from bosses", true,
+            players.Select(g =>
+            {
+                var strips = g.Sum(r => r.BoonStrips);
+                return (g.Key, (double)strips, $"{strips:N0} boons stripped");
+            }));
+
+        // Breakbar Bully: most breakbar damage
+        Add("Breakbar Bully", "🔨", "Smashed the most defiance bars", true,
+            players.Select(g =>
+            {
+                var cc = g.Sum(r => r.BreakbarDamage);
+                return (g.Key, (double)cc, $"{FormatLarge((double)cc)} breakbar damage");
+            }));
+
+        // Healbot: most healing
+        Add("Healbot", "💚", "Kept the squad alive", true,
+            players.Select(g =>
+            {
+                var healing = g.Sum(r => (long)r.Healing);
+                return (g.Key, (double)healing, $"{FormatLarge(healing)} healing");
+            }));
+
+        // Social Distancer: furthest average distance from the squad
+        Add("Social Distancer", "📏", "Respected everyone's personal space. Too much.", false,
+            regulars.Select(g =>
+            {
+                var withDistance = g.Where(r => r.StackDistance.HasValue).ToList();
+                if (withDistance.Count < minFights) return (g.Key, 0.0, "");
+                var avg = withDistance.Average(r => (double)r.StackDistance!.Value);
+                return (g.Key, avg, $"{avg:N0} units from the stack on average");
+            }));
+
+        // Best Duo: the pair that shared the most fights
+        var duo = BuildBestDuo(rows);
+        if (duo != null)
+        {
+            awards.Add(duo);
+        }
+
+        return awards;
+    }
+
+    private static RecapAward? BuildBestDuo(IReadOnlyList<RecapPlayerRow> rows)
+    {
+        var pairCounts = new Dictionary<(string, string), int>();
+        foreach (var encounter in rows.GroupBy(r => r.EncounterId))
+        {
+            var names = encounter.Select(r => r.AccountName).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+            for (var i = 0; i < names.Count; i++)
+            {
+                for (var j = i + 1; j < names.Count; j++)
+                {
+                    var key = (names[i], names[j]);
+                    pairCounts[key] = pairCounts.GetValueOrDefault(key) + 1;
+                }
+            }
+        }
+
+        var top = pairCounts.OrderByDescending(p => p.Value).Take(2).ToList();
+        if (top.Count == 0) return null;
+
+        static string Pair((string A, string B) p) => $"{p.A} & {p.B}";
+        return new RecapAward(
+            "Best Duo", "🤝", "Shared the most fights. Basically married.", true,
+            Pair(top[0].Key), $"{top[0].Value:N0} fights together",
+            top.Count > 1 ? Pair(top[1].Key) : null,
+            top.Count > 1 ? $"{top[1].Value:N0} fights together" : null);
+    }
+
+    // ----- Helpers -----
+
+    public static string BossLabel(string bossName, bool isCM, bool isLegendaryCM) =>
+        isLegendaryCM ? $"{bossName} (LCM)" : isCM ? $"{bossName} (CM)" : bossName;
+
+    public static string FormatLarge(double value) => value switch
+    {
+        >= 1_000_000_000 => $"{value / 1_000_000_000:F2}B",
+        >= 1_000_000 => $"{value / 1_000_000:F1}M",
+        >= 1_000 => $"{value / 1_000:F1}K",
+        _ => value.ToString("N0")
+    };
+}
+
+public record RecapRaidDay(DateTime Date, int Encounters, int Kills);
+
+public record RecapRaidNight(DateTime Date, int Kills, int Wipes, double Hours, int Raiders, List<string> BossesKilled);
+
+public record RecapMonthStat(int Month, int Encounters, int Kills);
+
+public record RecapFirstKill(string BossName, bool IsCM, DateTime Date, int WipesBefore, bool IsFirstEver);
+
+public record RecapYearComparison(
+    int Year,
+    int TotalEncounters,
+    int TotalKills,
+    double HoursRaided,
+    int RaidNights,
+    int TotalDeaths,
+    int UniqueRaiders);
+
+public record RecapAward(
+    string Title,
+    string Emoji,
+    string Flavor,
+    bool IsPositive,
+    string Winner,
+    string Value,
+    string? RunnerUp,
+    string? RunnerUpValue);
+
+public record HtcmYearRecap(
+    int TotalPulls,
+    int Nights,
+    double Hours,
+    bool Killed,
+    DateTime? FirstKillDate,
+    string BestPhase,
+    decimal BestBossHpRemaining,
+    DateTime BestPullDate,
+    List<HtcmMilestone> Milestones,
+    List<HtcmNightBest> NightlyBest,
+    List<HtcmAttendee> TopAttendees,
+    List<HtcmMechanicShame> MechanicShame);
+
+public record HtcmMilestone(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
+
+public record HtcmNightBest(DateTime Date, int Pulls, int BestPhaseIndex, string BestPhase);
+
+public record HtcmAttendee(string AccountName, int Nights, int Pulls);
+
+public record HtcmMechanicShame(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);

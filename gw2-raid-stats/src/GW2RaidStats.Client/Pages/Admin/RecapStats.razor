@@ -14,6 +14,32 @@
 <MudGrid>
     <MudItem xs="12">
         <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-2">
+                <MudIcon Icon="@Icons.Material.Filled.Celebration" Class="mr-2" />
+                Publish the @(_publishStatus?.CurrentYear) Recap
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                The current year's recap stays hidden until you publish it (or until January 1).
+                Admins can preview it at any time.
+            </MudText>
+            @if (_publishStatus != null)
+            {
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="4" Wrap="Wrap.Wrap">
+                    <MudSwitch T="bool" Value="_publishStatus.Published" ValueChanged="SetPublishedAsync"
+                               Color="Color.Success" Disabled="_publishing"
+                               Label="@(_publishStatus.Published ? "Published: everyone can see it" : "Hidden: admins only")" />
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Visibility"
+                               Href="@($"/recap/{_publishStatus.CurrentYear}")">
+                        Preview @_publishStatus.CurrentYear recap
+                    </MudButton>
+                </MudStack>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Class="pa-4" Elevation="2">
             <MudText Typo="Typo.h6" Class="mb-3">
                 <MudIcon Icon="@Icons.Material.Filled.Add" Class="mr-2" />
                 Add New Fun Stat
@@ -254,6 +280,8 @@
 @code {
     private bool _loading = true;
     private bool _adding = false;
+    private bool _publishing = false;
+    private RecapPublishStatus? _publishStatus;
     private List<FunStatDto> _funStats = new();
     private List<AvailableMechanic> _availableMechanics = new();
     private AvailableMechanic? _selectedMechanic;
@@ -282,6 +310,30 @@
         await LoadDataAsync();
     }
 
+    private async Task SetPublishedAsync(bool published)
+    {
+        _publishing = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync("api/recap/publish", new { Published = published });
+            response.EnsureSuccessStatusCode();
+            _publishStatus = _publishStatus! with { Published = published };
+            Snackbar.Add(published
+                ? $"The {_publishStatus.CurrentYear} recap is live!"
+                : $"The {_publishStatus.CurrentYear} recap is hidden again.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error updating recap: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _publishing = false;
+        }
+    }
+
+    private record RecapPublishStatus(int CurrentYear, bool Published);
+
     private async Task LoadDataAsync()
     {
         _loading = true;
@@ -289,9 +341,11 @@
         {
             var funStatsTask = Http.GetFromJsonAsync<List<FunStatDto>>("api/admin/recap-fun-stats");
             var mechanicsTask = Http.GetFromJsonAsync<List<AvailableMechanic>>("api/admin/recap-fun-stats/available-mechanics");
+            var publishTask = Http.GetFromJsonAsync<RecapPublishStatus>("api/recap/publish");
 
-            await Task.WhenAll(funStatsTask, mechanicsTask);
+            await Task.WhenAll(funStatsTask, mechanicsTask, publishTask);
 
+            _publishStatus = publishTask.Result;
             _funStats = funStatsTask.Result ?? new();
             _availableMechanics = mechanicsTask.Result ?? new();
         }

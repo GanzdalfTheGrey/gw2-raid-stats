@@ -1,5 +1,9 @@
 @page "/recap"
 @page "/recap/{Year:int}"
+@* Unlisted test route: shows any year, published or not *@
+@page "/recap-preview"
+@page "/recap-preview/{Year:int}"
+@using System.Globalization
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -7,192 +11,25 @@
 
 <PageTitle>GW2 Raid Stats - @Year Recap</PageTitle>
 
-<style>
-    .recap-container {
-        min-height: 80vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .slide {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        animation: fadeInUp 0.8s ease-out;
-        padding: 2rem;
-        max-width: 800px;
-    }
-
-    @@keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(40px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    @@keyframes pulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.05); }
-    }
-
-    @@keyframes slideInLeft {
-        from {
-            opacity: 0;
-            transform: translateX(-50px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    @@keyframes countUp {
-        from { opacity: 0; transform: scale(0.5); }
-        to { opacity: 1; transform: scale(1); }
-    }
-
-    .big-number {
-        font-size: 5rem;
-        font-weight: 800;
-        background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        animation: countUp 0.6s ease-out 0.3s both;
-        line-height: 1.1;
-    }
-
-    .big-number-red {
-        font-size: 5rem;
-        font-weight: 800;
-        background: linear-gradient(135deg, #ef4444, #dc2626);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        animation: countUp 0.6s ease-out 0.3s both;
-        line-height: 1.1;
-    }
-
-    .big-number-orange {
-        font-size: 5rem;
-        font-weight: 800;
-        background: linear-gradient(135deg, #f59e0b, #ef4444);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        animation: countUp 0.6s ease-out 0.3s both;
-        line-height: 1.1;
-    }
-
-    .stat-label {
-        font-size: 1.5rem;
-        color: var(--mud-palette-text-secondary);
-        margin-top: 0.5rem;
-        animation: fadeInUp 0.6s ease-out 0.5s both;
-    }
-
-    .highlight-text {
-        font-size: 2.5rem;
-        font-weight: 700;
-        color: var(--mud-palette-primary);
-        animation: slideInLeft 0.6s ease-out 0.4s both;
-    }
-
-    .subtitle {
-        font-size: 1.25rem;
-        color: var(--mud-palette-text-secondary);
-        animation: fadeInUp 0.6s ease-out 0.6s both;
-    }
-
-    .year-title {
-        font-size: 4rem;
-        font-weight: 900;
-        background: linear-gradient(135deg, #f59e0b, #ef4444, #ec4899);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        animation: pulse 2s ease-in-out infinite;
-    }
-
-    .fun-fact {
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.1));
-        border-radius: 16px;
-        padding: 1.5rem 2rem;
-        margin-top: 1rem;
-        animation: fadeInUp 0.6s ease-out 0.7s both;
-        border: 1px solid rgba(99, 102, 241, 0.3);
-    }
-
-    .progress-bar {
-        display: flex;
-        gap: 8px;
-        margin-top: 2rem;
-    }
-
-    .progress-dot {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: var(--mud-palette-action-disabled);
-        transition: all 0.3s ease;
-        cursor: pointer;
-    }
-
-    .progress-dot.active {
-        background: var(--mud-palette-primary);
-        transform: scale(1.3);
-    }
-
-    .progress-dot:hover {
-        background: var(--mud-palette-primary-lighten);
-    }
-
-    .nav-buttons {
-        display: flex;
-        gap: 1rem;
-        margin-top: 2rem;
-    }
-
-    .class-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        width: 100%;
-        max-width: 400px;
-    }
-
-    .class-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.75rem 1rem;
-        background: var(--mud-palette-surface);
-        border-radius: 8px;
-        animation: slideInLeft 0.5s ease-out both;
-    }
-
-    .class-item:nth-child(1) { animation-delay: 0.3s; }
-    .class-item:nth-child(2) { animation-delay: 0.4s; }
-    .class-item:nth-child(3) { animation-delay: 0.5s; }
-    .class-item:nth-child(4) { animation-delay: 0.6s; }
-    .class-item:nth-child(5) { animation-delay: 0.7s; }
-</style>
-
 @if (_loading)
 {
     <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
     <MudStack AlignItems="AlignItems.Center" Class="mt-8">
         <MudText Typo="Typo.h5">Loading your epic year...</MudText>
+    </MudStack>
+}
+else if (_notPublished)
+{
+    <MudStack AlignItems="AlignItems.Center" Class="mt-8">
+        <MudText Typo="Typo.h2">🎁</MudText>
+        <MudText Typo="Typo.h5" Class="mt-4">The @Year recap isn't out yet</MudText>
+        <MudText Color="Color.Secondary">It's still being wrapped. Check back soon!</MudText>
+        @if (_availableYears.Count > 0)
+        {
+            <MudButton Variant="Variant.Outlined" Class="mt-4" OnClick="() => OnYearChanged(_availableYears.First())">
+                Watch the @_availableYears.First() recap
+            </MudButton>
+        }
     </MudStack>
 }
 else if (_recap == null || _recap.IsEmpty)
@@ -214,427 +51,509 @@ else if (_recap == null || _recap.IsEmpty)
 }
 else
 {
-    <div class="recap-container">
-        @switch (_currentSlide)
-        {
-            case 0:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Class="year-title">@Year</MudText>
-                    <MudText Typo="Typo.h4" Class="mt-4" Style="animation: fadeInUp 0.8s ease-out 0.3s both;">
-                        Your Year in Raids
-                    </MudText>
-                    <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Style="animation: fadeInUp 0.8s ease-out 0.5s both;">
-                        Let's look back at what you accomplished
-                    </MudText>
-                </div>
-                break;
+    var slide = _slides[_currentSlide];
 
-            case 1:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">This year, you completed</MudText>
-                    <div class="big-number">@_recap.TotalEncounters.ToString("N0")</div>
-                    <div class="stat-label">encounters</div>
-                    <MudDivider Class="my-4" Style="width: 200px; animation: fadeInUp 0.6s ease-out 0.7s both;" />
-                    <MudStack Row="true" Spacing="6" Style="animation: fadeInUp 0.6s ease-out 0.8s both;">
-                        <MudStack AlignItems="AlignItems.Center">
-                            <MudText Typo="Typo.h4" Color="Color.Success">@_recap.TotalKills</MudText>
-                            <MudText Color="Color.Secondary">Kills</MudText>
-                        </MudStack>
-                        <MudStack AlignItems="AlignItems.Center">
-                            <MudText Typo="Typo.h4" Color="Color.Error">@_recap.TotalWipes</MudText>
-                            <MudText Color="Color.Secondary">Wipes</MudText>
-                        </MudStack>
-                    </MudStack>
-                </div>
-                break;
+    @if (_isPreview)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">
+            Preview: the @Year recap isn't published yet. Publish it from Admin → Recap Fun Stats.
+        </MudAlert>
+    }
 
-            case 2:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">You spent</MudText>
-                    <div class="big-number">@_recap.HoursRaided.ToString("F1")</div>
-                    <div class="stat-label">hours actually hitting bosses</div>
-                    @if (_recap.FunFacts?.Count > 0)
-                    {
-                        <div class="fun-fact">
-                            <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Color="Color.Warning" />
-                            <MudText>@_recap.FunFacts.First()</MudText>
-                        </div>
-                    }
-                </div>
-                break;
+    <div class="stage theme-@slide.Theme" @ref="_stageRef">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
 
-            case 3:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Your most killed boss was</MudText>
-                    @if (_recap.MostKilledBoss != null)
-                    {
-                        <div class="highlight-text">@_recap.MostKilledBoss.BossName</div>
-                        <div class="subtitle">
-                            @(_recap.MostKilledBoss.IsCM ? "Challenge Mode" : "Normal Mode")
-                            - @_recap.MostKilledBoss.Kills kills
-                        </div>
-                    }
-                    else
-                    {
-                        <MudText>No kills recorded</MudText>
-                    }
-                </div>
-                break;
-
-            case 4:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Your nemesis boss was</MudText>
-                    @if (_recap.MostWipedBoss != null)
-                    {
-                        <div class="highlight-text" style="color: var(--mud-palette-error);">@_recap.MostWipedBoss.BossName</div>
-                        <div class="subtitle">
-                            @_recap.MostWipedBoss.Wipes wipes... but you kept trying!
-                        </div>
-                    }
-                    else
-                    {
-                        <MudText Color="Color.Success">No wipes! Perfect run!</MudText>
-                    }
-                </div>
-                break;
-
-            case 5:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Most attempted bosses</MudText>
-                    @if (_recap.MostAttemptedBosses != null && _recap.MostAttemptedBosses.Count > 0)
-                    {
-                        <div class="class-list mt-4">
-                            @foreach (var boss in _recap.MostAttemptedBosses)
-                            {
-                                <div class="class-item">
-                                    <span>@boss.BossName @(boss.IsCM ? "(CM)" : "")</span>
-                                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Primary">@boss.Attempts attempts</MudChip>
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@boss.Clears clears</MudChip>
-                                    </MudStack>
-                                </div>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <MudText Color="Color.Secondary">No attempt data</MudText>
-                    }
-                </div>
-                break;
-
-            case 6:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">The guild's favorite class was</MudText>
-                    @if (_recap.FavoriteBaseClass != null)
-                    {
-                        <div class="highlight-text">@_recap.FavoriteBaseClass.Profession</div>
-                        <div class="subtitle">Played @_recap.FavoriteBaseClass.Count times</div>
-                        <div class="class-list mt-4">
-                            @if (_recap.TopBaseClasses != null)
-                            {
-                                @foreach (var cls in _recap.TopBaseClasses)
-                                {
-                                    <div class="class-item">
-                                        <span>@cls.Profession</span>
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Primary">@cls.Count</MudChip>
-                                    </div>
-                                }
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <MudText Color="Color.Secondary">No class data</MudText>
-                    }
-                </div>
-                break;
-
-            case 7:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">The guild's favorite specialization was</MudText>
-                    @if (_recap.FavoriteSubclass != null)
-                    {
-                        <div class="highlight-text">@_recap.FavoriteSubclass.Profession</div>
-                        <div class="subtitle">Played @_recap.FavoriteSubclass.Count times</div>
-                        <div class="class-list mt-4">
-                            @if (_recap.TopSubclasses != null)
-                            {
-                                @foreach (var cls in _recap.TopSubclasses)
-                                {
-                                    <div class="class-item">
-                                        <span>@cls.Profession</span>
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary">@cls.Count</MudChip>
-                                    </div>
-                                }
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <MudText Color="Color.Secondary">No specialization data</MudText>
-                    }
-                </div>
-                break;
-
-            case 8:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Top DPS moment</MudText>
-                    @if (_recap.TopDpsPerformance != null)
-                    {
-                        <div class="big-number">@_recap.TopDpsPerformance.Dps.ToString("N0")</div>
-                        <div class="stat-label">DPS</div>
-                        <MudStack Class="mt-4" Style="animation: fadeInUp 0.6s ease-out 0.6s both;">
-                            <MudText Typo="Typo.h6">@_recap.TopDpsPerformance.AccountName</MudText>
-                            <MudText Color="Color.Secondary">
-                                on @_recap.TopDpsPerformance.Profession
-                            </MudText>
-                            <MudText Color="Color.Secondary">
-                                vs @_recap.TopDpsPerformance.BossName @(_recap.TopDpsPerformance.IsCM ? "(CM)" : "")
-                            </MudText>
-                        </MudStack>
-                    }
-                    else
-                    {
-                        <MudText Color="Color.Secondary">No DPS data</MudText>
-                    }
-                </div>
-                break;
-
-            case 9:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">The death counter shows</MudText>
-                    <div class="big-number-red">@_recap.TotalDeaths.ToString("N0")</div>
-                    <div class="stat-label">total deaths</div>
-                    @if (_recap.MostDeathsPlayer != null)
-                    {
-                        <div class="fun-fact">
-                            <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" />
-                            <MudText>
-                                @_recap.MostDeathsPlayer.AccountName led the pack with @_recap.MostDeathsPlayer.Deaths deaths
-                            </MudText>
-                        </div>
-                    }
-                </div>
-                break;
-
-            case 10:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Total damage dealt</MudText>
-                    <div class="big-number">@FormatDamage(_recap.TotalDamage)</div>
-                    <div class="stat-label">damage to bosses</div>
-                    @if (_recap.TopDamagePlayers != null && _recap.TopDamagePlayers.Count > 0)
-                    {
-                        <MudText Typo="Typo.subtitle1" Class="mt-4" Style="animation: fadeInUp 0.6s ease-out 0.5s both;">
-                            Top Damage Dealers
-                        </MudText>
-                        <div class="class-list mt-2">
-                            @foreach (var player in _recap.TopDamagePlayers)
-                            {
-                                <div class="class-item">
-                                    <span>@player.AccountName</span>
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary">@FormatDamage(player.Damage)</MudChip>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-                break;
-
-            case 11:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Total breakbar damage</MudText>
-                    <div class="big-number">@FormatBreakbar(_recap.TotalBreakbarDamage)</div>
-                    <div class="stat-label">breakbar damage</div>
-                    @if (_recap.TopBreakbarPlayers != null && _recap.TopBreakbarPlayers.Count > 0)
-                    {
-                        <MudText Typo="Typo.subtitle1" Class="mt-4" Style="animation: fadeInUp 0.6s ease-out 0.5s both;">
-                            Top CC Champions
-                        </MudText>
-                        <div class="class-list mt-2">
-                            @foreach (var player in _recap.TopBreakbarPlayers)
-                            {
-                                <div class="class-item">
-                                    <span>@player.AccountName</span>
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Secondary">@FormatBreakbar(player.BreakbarDamage)</MudChip>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-                break;
-
-            case 12:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Total damage taken</MudText>
-                    <div class="big-number-red">@FormatDamage(_recap.TotalDamageTaken)</div>
-                    <div class="stat-label">damage received from bosses</div>
-                    @if (_recap.TopDamageTakenPlayers != null && _recap.TopDamageTakenPlayers.Count > 0)
-                    {
-                        <MudText Typo="Typo.subtitle1" Class="mt-4" Style="animation: fadeInUp 0.6s ease-out 0.5s both;">
-                            Top Damage Takers
-                        </MudText>
-                        <div class="class-list mt-2">
-                            @foreach (var player in _recap.TopDamageTakenPlayers)
-                            {
-                                <div class="class-item">
-                                    <span>@player.AccountName</span>
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Error">@FormatDamage(player.DamageTaken)</MudChip>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-                break;
-
-            case 13:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Clutch Saves</MudText>
-                    <div class="big-number" style="background: linear-gradient(135deg, #10b981, #059669); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
-                        @_recap.TotalResurrects.ToString("N0")
-                    </div>
-                    <div class="stat-label">total resurrects</div>
-                    @if (_recap.ClutchSavesPlayer != null && _recap.ClutchSavesPlayer.Resurrects > 0)
-                    {
-                        <div class="fun-fact">
-                            <MudIcon Icon="@Icons.Material.Filled.Healing" Color="Color.Success" />
-                            <MudText>
-                                <strong>@_recap.ClutchSavesPlayer.AccountName</strong> was the top medic with @_recap.ClutchSavesPlayer.Resurrects resurrects!
-                            </MudText>
-                        </div>
-                    }
-                </div>
-                break;
-
-            case 14:
-                <div class="slide" @key="_currentSlide">
-                    <MudText Typo="Typo.h5" Color="Color.Secondary">Most Diverse Player</MudText>
-                    @if (_recap.MostDiversePlayer != null)
-                    {
-                        <div class="highlight-text">@_recap.MostDiversePlayer.AccountName</div>
-                        <div class="big-number">@_recap.MostDiversePlayer.UniqueSpecs</div>
-                        <div class="stat-label">different specializations played</div>
-                        @if (_recap.MostDiversePlayer.Specs != null && _recap.MostDiversePlayer.Specs.Count > 0)
-                        {
-                            <div class="fun-fact">
-                                <MudIcon Icon="@Icons.Material.Filled.Diversity3" Color="Color.Primary" />
-                                <MudText>
-                                    @string.Join(", ", _recap.MostDiversePlayer.Specs.Take(8))@(_recap.MostDiversePlayer.Specs.Count > 8 ? "..." : "")
-                                </MudText>
-                            </div>
-                        }
-                    }
-                    else
-                    {
-                        <MudText Color="Color.Secondary">No diversity data</MudText>
-                    }
-                </div>
-                break;
-
-            default:
-                @* Fun stats achievements (slides 15 through 15 + N-1) *@
-                @if (_currentSlide >= 15 && _currentSlide < TotalSlides)
-                {
-                    var funStatIndex = _currentSlide - 15;
-                    if (_recap.FunStatsAchievements != null && funStatIndex < _recap.FunStatsAchievements.Count)
-                    {
-                        var achievement = _recap.FunStatsAchievements[funStatIndex];
-                        <div class="slide" @key="_currentSlide">
-                            <MudText Typo="Typo.h5" Color="Color.Secondary">@(achievement.Title)</MudText>
-                            <div class="highlight-text" style="@(achievement.IsPositive ? "color: var(--mud-palette-success);" : "color: var(--mud-palette-warning);")">
-                                @achievement.WinnerAccountName
-                            </div>
-                            <div class="@(achievement.IsPositive ? "big-number" : "big-number-orange")">
-                                @achievement.Count.ToString("N0")
-                            </div>
-                            <div class="stat-label">times</div>
-                            @if (!string.IsNullOrEmpty(achievement.Description))
-                            {
-                                <div class="fun-fact">
-                                    <MudIcon Icon="@(achievement.IsPositive ? Icons.Material.Filled.EmojiEvents : Icons.Material.Filled.Warning)"
-                                             Color="@(achievement.IsPositive ? Color.Success : Color.Warning)" />
-                                    <MudText>@achievement.Description</MudText>
-                                </div>
-                            }
-                        </div>
-                    }
-                }
-                @* Summary slide (last slide) *@
-                else if (_currentSlide == TotalSlides)
-                {
-                    <div class="slide" @key="_currentSlide">
-                        <MudText Class="year-title">@Year</MudText>
-                        <MudText Typo="Typo.h4" Class="mt-4" Style="animation: fadeInUp 0.8s ease-out 0.3s both;">
-                            What a year!
-                        </MudText>
-                        <MudStack Class="mt-4" Style="animation: fadeInUp 0.8s ease-out 0.5s both;">
-                            <MudText Typo="Typo.h6" Color="Color.Secondary">
-                                @_recap.TotalKills kills | @_recap.HoursRaided.ToString("F0") hours | @_recap.UniqueRaiders raiders
-                            </MudText>
-                        </MudStack>
-                        @if (_recap.FunFacts?.Count > 1)
-                        {
-                            <div class="fun-fact">
-                                @foreach (var fact in _recap.FunFacts.Skip(1))
-                                {
-                                    <MudText Class="mb-2">@fact</MudText>
-                                }
-                            </div>
-                        }
-                        <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mt-4" Style="animation: fadeInUp 0.8s ease-out 0.7s both;">
-                            See you next year!
-                        </MudText>
-                    </div>
-                }
-                break;
-        }
-
-        <div class="progress-bar">
-            @for (var i = 0; i <= TotalSlides; i++)
+        <div class="segments">
+            @for (var i = 0; i < _slides.Count; i++)
             {
-                var slideIndex = i;
-                <div class="progress-dot @(slideIndex == _currentSlide ? "active" : "")"
-                     @onclick="() => GoToSlide(slideIndex)"></div>
+                <div class="segment @(i < _currentSlide ? "done" : i == _currentSlide ? "current" : "")"></div>
             }
         </div>
 
-        <div class="nav-buttons">
-            <MudButton Variant="Variant.Outlined"
-                       StartIcon="@Icons.Material.Filled.ArrowBack"
-                       Disabled="_currentSlide == 0"
-                       OnClick="PreviousSlide">
-                Back
-            </MudButton>
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       EndIcon="@Icons.Material.Filled.ArrowForward"
-                       Disabled="_currentSlide >= TotalSlides"
-                       OnClick="NextSlide">
-                @(_currentSlide == TotalSlides ? "Done" : "Next")
-            </MudButton>
+        @if (!string.IsNullOrEmpty(slide.Chapter))
+        {
+            <div class="chapter-tag">@slide.Chapter</div>
+        }
+
+        <div class="tap-zone tap-back" @onclick="PreviousSlide"></div>
+        <div class="tap-zone tap-next" @onclick="NextSlide"></div>
+
+        <div class="slide" @key="_currentSlide">
+            @RenderSlide(slide)
         </div>
-
-        <MudStack Row="true" Class="mt-3" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="4">
-            <MudTooltip Text="Auto-advance slides every 5 seconds">
-                <MudSwitch T="bool" @bind-Value="_autoAdvance" Color="Color.Primary" Label="Auto-play"
-                           @bind-Value:after="OnAutoAdvanceChanged" />
-            </MudTooltip>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                <MudIcon Icon="@Icons.Material.Filled.Keyboard" Size="Size.Small" Class="mr-1" Style="vertical-align: middle;" />
-                Use arrow keys to navigate
-            </MudText>
-        </MudStack>
-
-        <MudStack Row="true" Class="mt-4" AlignItems="AlignItems.Center">
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Year:</MudText>
-            <MudSelect T="int" Value="Year" ValueChanged="OnYearChanged" Dense="true" Style="width: 100px;">
-                @foreach (var y in _availableYears)
-                {
-                    <MudSelectItem Value="y">@y</MudSelectItem>
-                }
-            </MudSelect>
-        </MudStack>
     </div>
+
+    <div class="controls">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Disabled="_currentSlide == 0" OnClick="PreviousSlide">Back</MudButton>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@(_currentSlide + 1) / @_slides.Count</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward"
+                   Disabled="_currentSlide >= _slides.Count - 1" OnClick="NextSlide">Next</MudButton>
+    </div>
+
+    <MudStack Row="true" Class="mt-2" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="4" Wrap="Wrap.Wrap">
+        <MudTooltip Text="Auto-advance slides every 6 seconds">
+            <MudSwitch T="bool" @bind-Value="_autoAdvance" Color="Color.Primary" Label="Auto-play"
+                       @bind-Value:after="OnAutoAdvanceChanged" />
+        </MudTooltip>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            <MudIcon Icon="@Icons.Material.Filled.Keyboard" Size="Size.Small" Class="mr-1" Style="vertical-align: middle;" />
+            Arrow keys or tap the sides to navigate
+        </MudText>
+        <MudSelect T="int" Value="Year" ValueChanged="OnYearChanged" Dense="true" Label="Year" Style="width: 100px;">
+            @foreach (var y in YearOptions)
+            {
+                <MudSelectItem Value="y">@y</MudSelectItem>
+            }
+        </MudSelect>
+    </MudStack>
+}
+
+@code {
+    private RenderFragment RenderSlide(SlideDef s) => s.Kind switch
+    {
+        SlideKind.Intro => @<text>
+            <div class="eyebrow">@_guildName presents</div>
+            <div class="year-title">@Year</div>
+            <div class="headline">Wrapped</div>
+            <div class="sub fade-in d3">A year of pulls, wipes, kills and questionable decisions</div>
+        </text>,
+
+        SlideKind.Chapter => @<text>
+            <div class="chapter-number">Chapter @s.Index</div>
+            <div class="chapter-title">@s.Title</div>
+            <div class="sub fade-in d3">@s.Subtitle</div>
+        </text>,
+
+        SlideKind.Encounters => @<text>
+            <div class="lead">This year the squad pulled</div>
+            <div class="big-number" data-count="@_recap!.TotalEncounters"></div>
+            <div class="stat-label">bosses</div>
+            <div class="split fade-in d4">
+                <div><div class="mid-number good" data-count="@_recap.TotalKills" data-delay="900"></div><div class="stat-label">kills</div></div>
+                <div><div class="mid-number bad" data-count="@_recap.TotalWipes" data-delay="900"></div><div class="stat-label">wipes</div></div>
+                <div><div class="mid-number" data-count="@Inv(_recap.SuccessRate)" data-format="pct" data-delay="900"></div><div class="stat-label">success rate</div></div>
+            </div>
+        </text>,
+
+        SlideKind.Hours => @<text>
+            <div class="lead">Time spent actually hitting bosses</div>
+            <div class="big-number" data-count="@Inv(_recap!.HoursRaided)" data-format="f1"></div>
+            <div class="stat-label">hours across @_recap.RaidNights raid nights</div>
+            @if (_recap.FunFacts?.Count > 0)
+            {
+                <div class="fun-fact fade-in d5">💡 @_recap.FunFacts.First()</div>
+            }
+        </text>,
+
+        SlideKind.Calendar => RenderCalendar(),
+
+        SlideKind.BiggestNight => @<text>
+            <div class="lead">The biggest night of the year</div>
+            <div class="highlight">@_recap!.BiggestNight!.Date.ToString("dddd, MMMM d", CultureInfo.InvariantCulture)</div>
+            <div class="split fade-in d3">
+                <div><div class="mid-number good" data-count="@_recap.BiggestNight.Kills" data-delay="600"></div><div class="stat-label">kills</div></div>
+                <div><div class="mid-number bad" data-count="@_recap.BiggestNight.Wipes" data-delay="600"></div><div class="stat-label">wipes</div></div>
+                <div><div class="mid-number" data-count="@Inv(_recap.BiggestNight.Hours)" data-format="f1" data-delay="600"></div><div class="stat-label">hours</div></div>
+            </div>
+            <div class="chip-cloud fade-in d6">
+                @foreach (var boss in _recap.BiggestNight.BossesKilled.Take(16))
+                {
+                    <span class="chip">@boss</span>
+                }
+            </div>
+        </text>,
+
+        SlideKind.VsLastYear => RenderVsLastYear(),
+
+        SlideKind.FirstEvers => @<text>
+            <div class="lead">Things you'd never done before</div>
+            <div class="headline">First kills ever</div>
+            <div class="timeline">
+                @{ var i = 0; }
+                @foreach (var fk in _recap!.FirstKills!.Where(f => f.IsFirstEver))
+                {
+                    <div class="timeline-item" style="animation-delay: @(0.4 + i++ * 0.25)s">
+                        <span class="timeline-date">@fk.Date.ToString("MMM d", CultureInfo.InvariantCulture)</span>
+                        <span class="timeline-dot"></span>
+                        <span class="timeline-name">@fk.BossName</span>
+                        @if (fk.WipesBefore > 0)
+                        {
+                            <span class="timeline-meta">after @fk.WipesBefore wipes</span>
+                        }
+                    </div>
+                }
+            </div>
+        </text>,
+
+        SlideKind.HardestWon => RenderHardestWon(),
+
+        SlideKind.MostKilled => @<text>
+            <div class="lead">You couldn't stop killing</div>
+            <div class="highlight">@_recap!.MostKilledBoss!.BossName@(_recap.MostKilledBoss.IsCM ? " (CM)" : "")</div>
+            <div class="big-number" data-count="@_recap.MostKilledBoss.Kills" data-delay="600"></div>
+            <div class="stat-label">kills. At this point it's personal.</div>
+        </text>,
+
+        SlideKind.Nemesis => @<text>
+            <div class="lead">But one boss kept fighting back</div>
+            <div class="eyebrow fade-in d2">Your nemesis</div>
+            <div class="highlight bad-text">@_recap!.MostWipedBoss!.BossName@(_recap.MostWipedBoss.IsCM ? " (CM)" : "")</div>
+            <div class="big-number" data-count="@_recap.MostWipedBoss.Wipes" data-delay="700"></div>
+            <div class="stat-label">wipes... but you kept coming back</div>
+        </text>,
+
+        SlideKind.MostAttempted => @<text>
+            <div class="lead">Where all those pulls went</div>
+            <div class="rank-list">
+                @foreach (var boss in _recap!.MostAttemptedBosses!)
+                {
+                    <div class="rank-item">
+                        <span>@boss.BossName @(boss.IsCM ? "(CM)" : "")</span>
+                        <span class="rank-value">@boss.Attempts pulls · <span class="good-text">@boss.Clears kills</span></span>
+                    </div>
+                }
+            </div>
+        </text>,
+
+        SlideKind.LongestFight => @<text>
+            <div class="lead">The longest fight of the year</div>
+            <div class="highlight">@_recap!.LongestFight!.BossName@(_recap.LongestFight.IsCM ? " (CM)" : "")</div>
+            <div class="big-number">@FormatDuration(_recap.LongestFight.DurationSeconds)</div>
+            <div class="stat-label">minutes of pure suffering</div>
+        </text>,
+
+        SlideKind.HtcmOverview => @<text>
+            <div class="lead">Harvest Temple Challenge Mote</div>
+            <div class="big-number" data-count="@_recap!.Htcm!.TotalPulls"></div>
+            <div class="stat-label">pulls into the void</div>
+            <div class="split fade-in d4">
+                <div><div class="mid-number" data-count="@_recap.Htcm.Nights" data-delay="900"></div><div class="stat-label">prog nights</div></div>
+                <div><div class="mid-number" data-count="@Inv(_recap.Htcm.Hours)" data-format="f1" data-delay="900"></div><div class="stat-label">hours</div></div>
+            </div>
+        </text>,
+
+        SlideKind.HtcmJourney => @<text>
+            <div class="lead">The road through the void</div>
+            <div class="journey">
+                @{ var i = 0; }
+                @foreach (var m in _recap!.Htcm!.Milestones)
+                {
+                    var isKill = m.Name == "KILL";
+                    <div class="journey-node @(isKill ? "kill" : "")" style="animation-delay: @(0.3 + i++ * 0.3)s">
+                        <div class="journey-dot"></div>
+                        <div class="journey-name">@(isKill ? "🏆 KILL" : m.Name)</div>
+                        <div class="journey-meta">
+                            @m.Date.ToString("MMM d", CultureInfo.InvariantCulture) · pull #@m.PullNumber
+                            @if (m.IsFirstEver)
+                            {
+                                <span class="new-badge">NEW</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </text>,
+
+        SlideKind.HtcmNights => RenderHtcmNights(),
+
+        SlideKind.HtcmBest => @<text>
+            @if (_recap!.Htcm!.Killed)
+            {
+                <div class="lead">And then, on @_recap.Htcm.FirstKillDate!.Value.ToString("MMMM d", CultureInfo.InvariantCulture)...</div>
+                <div class="year-title reveal">KILL</div>
+                <div class="sub fade-in d6">Soo-Won is down. The void is quiet.</div>
+            }
+            else
+            {
+                <div class="lead">Your best pull of the year reached</div>
+                <div class="highlight">@_recap.Htcm.BestPhase</div>
+                <div class="big-number" data-count="@Inv(_recap.Htcm.BestBossHpRemaining)" data-format="pct" data-delay="700"></div>
+                <div class="stat-label">boss health remaining on @_recap.Htcm.BestPullDate.ToString("MMMM d", CultureInfo.InvariantCulture)</div>
+                <div class="fun-fact fade-in d6">So close you could taste it. Next year.</div>
+            }
+        </text>,
+
+        SlideKind.HtcmCrew => @<text>
+            <div class="lead">The void-walkers who never gave up</div>
+            <div class="rank-list">
+                @foreach (var a in _recap!.Htcm!.TopAttendees)
+                {
+                    <div class="rank-item">
+                        <span>@a.AccountName</span>
+                        <span class="rank-value">@a.Nights of @_recap.Htcm.Nights nights · @a.Pulls pulls</span>
+                    </div>
+                }
+            </div>
+        </text>,
+
+        SlideKind.HtcmShame => @<text>
+            <div class="lead">The void's favourite ways to kill you</div>
+            <div class="shame-grid">
+                @{ var i = 0; }
+                @foreach (var m in _recap!.Htcm!.MechanicShame)
+                {
+                    <div class="shame-card" style="animation-delay: @(0.3 + i++ * 0.3)s">
+                        <div class="shame-total">@m.SquadTotal.ToString("N0")×</div>
+                        <div class="shame-name">@m.MechanicName</div>
+                        <div class="shame-who">led by <strong>@m.TopOffender</strong> (@m.TopOffenderCount)</div>
+                    </div>
+                }
+            </div>
+        </text>,
+
+        SlideKind.Classes => @<text>
+            <div class="lead">The squad's favourite toys</div>
+            <div class="two-col">
+                <div>
+                    <div class="eyebrow">Class</div>
+                    <div class="highlight small">@_recap!.FavoriteBaseClass?.Profession</div>
+                    <div class="rank-list compact">
+                        @foreach (var c in _recap.TopBaseClasses ?? new())
+                        {
+                            <div class="rank-item"><span>@c.Profession</span><span class="rank-value">@c.Count</span></div>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <div class="eyebrow">Spec</div>
+                    <div class="highlight small">@_recap.FavoriteSubclass?.Profession</div>
+                    <div class="rank-list compact">
+                        @foreach (var c in _recap.TopSubclasses ?? new())
+                        {
+                            <div class="rank-item"><span>@c.Profession</span><span class="rank-value">@c.Count</span></div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </text>,
+
+        SlideKind.TopDps => @<text>
+            <div class="lead">The single biggest pump of the year</div>
+            <div class="big-number" data-count="@_recap!.TopDpsPerformance!.Dps"></div>
+            <div class="stat-label">DPS</div>
+            <div class="highlight small fade-in d4">@_recap.TopDpsPerformance.AccountName</div>
+            <div class="sub fade-in d5">
+                @_recap.TopDpsPerformance.Profession vs @_recap.TopDpsPerformance.BossName@(_recap.TopDpsPerformance.IsCM ? " (CM)" : "")
+                · @_recap.TopDpsPerformance.EncounterTime.ToString("MMM d", CultureInfo.InvariantCulture)
+            </div>
+        </text>,
+
+        SlideKind.Damage => RenderTotalWithList("Total damage dealt to bosses", _recap!.TotalDamage, "damage",
+            _recap.TopDamagePlayers?.Select(p => (p.AccountName, FormatLarge(p.Damage))).ToList(), "Top damage dealers", false),
+
+        SlideKind.Breakbar => RenderTotalWithList("Defiance bars destroyed", (double)_recap!.TotalBreakbarDamage, "breakbar damage",
+            _recap.TopBreakbarPlayers?.Select(p => (p.AccountName, FormatLarge((double)p.BreakbarDamage))).ToList(), "Top CC", false),
+
+        SlideKind.DamageTaken => RenderTotalWithList("Damage the squad ate", _recap!.TotalDamageTaken, "damage taken",
+            _recap.TopDamageTakenPlayers?.Select(p => (p.AccountName, FormatLarge(p.DamageTaken))).ToList(), "Top damage sponges", true),
+
+        SlideKind.Deaths => @<text>
+            <div class="lead">The death counter reads</div>
+            <div class="big-number bad-grad" data-count="@_recap!.TotalDeaths"></div>
+            <div class="stat-label">deaths</div>
+            @if (_recap.MostDeathsPlayer != null)
+            {
+                <div class="fun-fact fade-in d5">💀 <strong>@_recap.MostDeathsPlayer.AccountName</strong> contributed @_recap.MostDeathsPlayer.Deaths of them</div>
+            }
+        </text>,
+
+        SlideKind.Award => RenderAward(_recap!.Awards![s.Index], s.Index),
+
+        SlideKind.HallOfFame => @<text>
+            <div class="lead">The @Year Hall of Fame (and Shame)</div>
+            <div class="hof-grid">
+                @{ var i = 0; }
+                @foreach (var a in _recap!.Awards!)
+                {
+                    <div class="hof-card @(a.IsPositive ? "" : "shame")" style="animation-delay: @(0.1 + i++ * 0.06)s">
+                        <span class="hof-emoji">@a.Emoji</span>
+                        <div>
+                            <div class="hof-title">@a.Title</div>
+                            <div class="hof-winner">@a.Winner</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </text>,
+
+        SlideKind.Finale => RenderFinale(),
+
+        _ => @<text></text>
+    };
+
+    private RenderFragment RenderCalendar() => __builder =>
+    {
+        var days = _recap!.RaidCalendar!.ToDictionary(d => d.Date.Date);
+        var max = Math.Max(1, days.Values.Max(d => d.Encounters));
+        var jan1 = new DateTime(Year, 1, 1);
+        var offset = (int)jan1.DayOfWeek;
+        var daysInYear = DateTime.IsLeapYear(Year) ? 366 : 365;
+        var month = _recap.BusiestMonth;
+        <div class="lead">Every raid night of @Year</div>
+        <div class="calendar-wrap">
+            <div class="calendar-months">
+                @for (var m = 1; m <= 12; m++)
+                {
+                    <span>@CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(m)</span>
+                }
+            </div>
+            <div class="calendar">
+                @for (var i = 0; i < offset; i++)
+                {
+                    <div class="cal-cell empty"></div>
+                }
+                @for (var d = 0; d < daysInYear; d++)
+                {
+                    var date = jan1.AddDays(d);
+                    var level = days.TryGetValue(date, out var day) ? (int)Math.Ceiling(day.Encounters * 4.0 / max) : 0;
+                    var week = (d + offset) / 7;
+                    <div class="cal-cell l@(level)" style="animation-delay: @(week * 0.018)s"
+                         title="@(day != null ? $"{date:MMM d}: {day.Kills} kills / {day.Encounters} pulls" : date.ToString("MMM d"))"></div>
+                }
+            </div>
+        </div>
+        @if (month != null)
+        {
+            <div class="fun-fact fade-in d6">
+                📅 Busiest month: <strong>@CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month.Month)</strong>
+                with @month.Encounters pulls and @month.Kills kills
+            </div>
+        }
+    };
+
+    private RenderFragment RenderVsLastYear() => __builder =>
+    {
+        var prev = _recap!.PreviousYear!;
+        var rows = new List<(string Label, double Before, double After, bool HigherIsBetter, string Format)>
+        {
+            ("Kills", prev.TotalKills, _recap.TotalKills, true, "N0"),
+            ("Hours raided", prev.HoursRaided, _recap.HoursRaided, true, "F0"),
+            ("Raid nights", prev.RaidNights, _recap.RaidNights, true, "N0"),
+            ("Raiders", prev.UniqueRaiders, _recap.UniqueRaiders, true, "N0"),
+            ("Deaths", prev.TotalDeaths, _recap.TotalDeaths, false, "N0"),
+        };
+        <div class="lead">@prev.Year vs @Year</div>
+        <div class="headline">How did we do?</div>
+        <div class="vs-table">
+            @{ var i = 0; }
+            @foreach (var r in rows)
+            {
+                var delta = r.Before > 0 ? (r.After - r.Before) / r.Before * 100 : 0;
+                var good = r.HigherIsBetter ? delta >= 0 : delta <= 0;
+                <div class="vs-row" style="animation-delay: @(0.4 + i++ * 0.2)s">
+                    <span class="vs-label">@r.Label</span>
+                    <span class="vs-before">@r.Before.ToString(r.Format)</span>
+                    <span class="vs-arrow">→</span>
+                    <span class="vs-after">@r.After.ToString(r.Format)</span>
+                    <span class="vs-delta @(good ? "good-text" : "bad-text")">@(delta >= 0 ? "▲" : "▼") @Math.Abs(delta).ToString("F0")%</span>
+                </div>
+            }
+        </div>
+    };
+
+    private RenderFragment RenderHardestWon() => __builder =>
+    {
+        var hw = HardestWon!;
+        <div class="lead">The hardest-earned kill of the year</div>
+        <div class="big-number bad-grad" data-count="@hw.WipesBefore"></div>
+        <div class="stat-label">wipes before the first kill of</div>
+        <div class="highlight reveal">@hw.BossName</div>
+        <div class="sub fade-in d6">Finally down on @hw.Date.ToString("MMMM d", CultureInfo.InvariantCulture). Worth it.</div>
+    };
+
+    private RenderFragment RenderHtcmNights() => __builder =>
+    {
+        var nights = _recap!.Htcm!.NightlyBest;
+        var guides = new (string Label, int Index)[] { ("Kralkatorrik", 400), ("Zhaitan", 700), ("Soo-Won", 800), ("Kill", 1000) };
+        <div class="lead">Furthest phase reached, night by night</div>
+        <div class="bar-chart">
+            @foreach (var g in guides)
+            {
+                <div class="guide" style="bottom: @(g.Index / 10.0)%"><span>@g.Label</span></div>
+            }
+            @{ var i = 0; }
+            @foreach (var n in nights)
+            {
+                <div class="bar-slot" title="@n.Date.ToString("MMM d", CultureInfo.InvariantCulture): @n.BestPhase (@n.Pulls pulls)">
+                    <div class="bar @(n.BestPhaseIndex >= 1000 ? "kill" : "")"
+                         style="height: @(Math.Min(100, n.BestPhaseIndex / 10.0))%; animation-delay: @(0.2 + i++ * 0.04)s"></div>
+                </div>
+            }
+        </div>
+        <div class="stat-label fade-in d6">@nights.First().Date.ToString("MMM d", CultureInfo.InvariantCulture) → @nights.Last().Date.ToString("MMM d", CultureInfo.InvariantCulture)</div>
+    };
+
+    private RenderFragment RenderTotalWithList(string lead, double total, string label,
+        List<(string Name, string Value)>? top, string listTitle, bool bad) => __builder =>
+    {
+        <div class="lead">@lead</div>
+        <div class="big-number @(bad ? "bad-grad" : "")" data-count="@Inv(total)" data-format="large"></div>
+        <div class="stat-label">@label</div>
+        @if (top?.Count > 0)
+        {
+            <div class="eyebrow fade-in d4">@listTitle</div>
+            <div class="rank-list">
+                @foreach (var p in top)
+                {
+                    <div class="rank-item"><span>@p.Name</span><span class="rank-value">@p.Value</span></div>
+                }
+            </div>
+        }
+    };
+
+    private RenderFragment RenderAward(AwardDto a, int index) => __builder =>
+    {
+        <div class="eyebrow">@(a.IsPositive ? "And the award goes to..." : "Dishonourable mention")</div>
+        <div class="award-emoji">@a.Emoji</div>
+        <div class="award-title">@a.Title</div>
+        <div class="sub fade-in d2">@a.Flavor</div>
+        <div class="award-reveal @(a.IsPositive ? "" : "shame")">
+            <div class="award-winner">@a.Winner</div>
+            <div class="award-value">@a.Value</div>
+        </div>
+        @if (a.RunnerUp != null)
+        {
+            <div class="runner-up">Runner-up: <strong>@a.RunnerUp</strong> · @a.RunnerUpValue</div>
+        }
+    };
+
+    private RenderFragment RenderFinale() => __builder =>
+    {
+        var highlights = _recap!.Awards?.Where(a => a.IsPositive).Take(4).ToList() ?? new();
+        <div class="finale-card">
+            <div class="finale-header">
+                <span>@_guildName</span>
+                <span class="finale-year">@Year Wrapped</span>
+            </div>
+            <div class="finale-grid">
+                <div><div class="finale-num">@_recap.TotalKills.ToString("N0")</div><div class="finale-label">kills</div></div>
+                <div><div class="finale-num">@_recap.HoursRaided.ToString("F0")</div><div class="finale-label">hours</div></div>
+                <div><div class="finale-num">@_recap.RaidNights</div><div class="finale-label">raid nights</div></div>
+                <div><div class="finale-num">@_recap.UniqueRaiders</div><div class="finale-label">raiders</div></div>
+                <div><div class="finale-num">@_recap.TotalDeaths.ToString("N0")</div><div class="finale-label">deaths</div></div>
+                <div><div class="finale-num">@(_recap.FirstKills?.Count(f => f.IsFirstEver) ?? 0)</div><div class="finale-label">first-ever kills</div></div>
+            </div>
+            @if (_recap.Htcm != null)
+            {
+                <div class="finale-htcm">
+                    🌀 HTCM: @(_recap.Htcm.Killed ? "KILLED" : $"best pull {_recap.Htcm.BestPhase}, {_recap.Htcm.BestBossHpRemaining:F1}%") · @_recap.Htcm.TotalPulls pulls
+                </div>
+            }
+            @if (highlights.Count > 0)
+            {
+                <div class="finale-awards">
+                    @foreach (var a in highlights)
+                    {
+                        <div class="finale-award"><span>@a.Emoji @a.Title</span><strong>@a.Winner</strong></div>
+                    }
+                </div>
+            }
+            <div class="finale-footer">See you in @(Year + 1) ✨</div>
+        </div>
+    };
 }
 
 @code {
@@ -642,24 +561,37 @@ else
     public int Year { get; set; }
 
     private bool _loading = true;
+    private bool _notPublished;
+    private bool _isPreview;
     private YearlyRecapDto? _recap;
     private List<int> _availableYears = new();
-    private int _currentSlide = 0;
-    private bool _autoAdvance = false;
+    private List<SlideDef> _slides = new();
+    private int _currentSlide;
+    private int _animatedSlide = -1;
+    private string _guildName = "The Guild";
+    private bool _autoAdvance;
     private System.Timers.Timer? _autoAdvanceTimer;
     private DotNetObjectReference<Recap>? _dotNetRef;
+    private ElementReference _stageRef;
 
-    // Base slides: 0=Title, 1=Encounters, 2=Hours, 3=MostKilled, 4=Nemesis, 5=MostAttempted, 6=FavClass, 7=FavSpec, 8=TopDPS, 9=Deaths, 10=Damage, 11=Breakbar, 12=DamageTaken, 13=ClutchSaves, 14=MostDiverse
-    // Then fun stats slides (15 through 15+N-1), then summary slide (last)
-    private const int BaseSlideCount = 15;
-    private int FunStatsCount => _recap?.FunStatsAchievements?.Count ?? 0;
-    private int TotalSlides => BaseSlideCount + FunStatsCount; // last slide index
+    private bool IsPreviewRoute => Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("recap-preview", StringComparison.OrdinalIgnoreCase);
+
+    private IEnumerable<int> YearOptions => _isPreview ? _availableYears.Prepend(Year).Distinct() : _availableYears;
+
+    private RecapFirstKillDto? HardestWon => _recap?.FirstKills?
+        .Where(f => f.WipesBefore >= 5)
+        .OrderByDescending(f => f.WipesBefore)
+        .FirstOrDefault();
 
     protected override async Task OnInitializedAsync()
     {
-        if (Year == 0)
+        try
         {
-            Year = DateTime.Now.Year;
+            _guildName = (await Http.GetFromJsonAsync<GuildNameResponse>("api/settings/guild-name"))?.GuildName ?? _guildName;
+        }
+        catch
+        {
+            // Keep the default name
         }
 
         await LoadAvailableYearsAsync();
@@ -673,13 +605,17 @@ else
             _dotNetRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("recapKeyboardHandler.init", _dotNetRef);
         }
-    }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        if (Year == 0)
+        // Run the slide's entrance effects once each time a new slide is shown
+        if (_slides.Count > 0 && _animatedSlide != _currentSlide)
         {
-            Year = DateTime.Now.Year;
+            _animatedSlide = _currentSlide;
+            await JS.InvokeVoidAsync("recapFx.countUp", _stageRef);
+            var confetti = _slides[_currentSlide].Confetti;
+            if (confetti != null)
+            {
+                await JS.InvokeVoidAsync("recapFx.confetti", confetti);
+            }
         }
     }
 
@@ -688,55 +624,58 @@ else
     {
         if (key == "ArrowRight" || key == "Space")
         {
-            if (_currentSlide < TotalSlides)
-            {
-                _currentSlide++;
-                ResetAutoAdvanceTimer();
-                StateHasChanged();
-            }
+            NextSlide();
+            StateHasChanged();
         }
         else if (key == "ArrowLeft")
         {
-            if (_currentSlide > 0)
-            {
-                _currentSlide--;
-                ResetAutoAdvanceTimer();
-                StateHasChanged();
-            }
+            PreviousSlide();
+            StateHasChanged();
+        }
+    }
+
+    private void NextSlide()
+    {
+        if (_currentSlide < _slides.Count - 1)
+        {
+            _currentSlide++;
+            ResetAutoAdvanceTimer();
+        }
+    }
+
+    private void PreviousSlide()
+    {
+        if (_currentSlide > 0)
+        {
+            _currentSlide--;
+            ResetAutoAdvanceTimer();
         }
     }
 
     private void OnAutoAdvanceChanged()
     {
-        if (_autoAdvance)
-        {
-            StartAutoAdvanceTimer();
-        }
-        else
-        {
-            StopAutoAdvanceTimer();
-        }
+        if (_autoAdvance) StartAutoAdvanceTimer();
+        else StopAutoAdvanceTimer();
     }
 
     private void StartAutoAdvanceTimer()
     {
         _autoAdvanceTimer?.Dispose();
-        _autoAdvanceTimer = new System.Timers.Timer(5000); // 5 seconds
-        _autoAdvanceTimer.Elapsed += async (sender, e) =>
+        _autoAdvanceTimer = new System.Timers.Timer(6000);
+        _autoAdvanceTimer.Elapsed += async (_, _) =>
         {
             await InvokeAsync(() =>
             {
-                if (_currentSlide < TotalSlides)
+                if (_currentSlide < _slides.Count - 1)
                 {
                     _currentSlide++;
-                    StateHasChanged();
                 }
                 else
                 {
                     _autoAdvance = false;
                     StopAutoAdvanceTimer();
-                    StateHasChanged();
                 }
+                StateHasChanged();
             });
         };
         _autoAdvanceTimer.Start();
@@ -763,7 +702,13 @@ else
         StopAutoAdvanceTimer();
         if (_dotNetRef != null)
         {
-            await JS.InvokeVoidAsync("recapKeyboardHandler.dispose");
+            try
+            {
+                await JS.InvokeVoidAsync("recapKeyboardHandler.dispose");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
             _dotNetRef.Dispose();
         }
     }
@@ -773,14 +718,17 @@ else
         try
         {
             _availableYears = await Http.GetFromJsonAsync<List<int>>("api/recap/years") ?? new();
-            if (!_availableYears.Contains(Year) && _availableYears.Count > 0)
-            {
-                Year = _availableYears.First();
-            }
         }
         catch
         {
-            _availableYears = new List<int> { DateTime.Now.Year };
+            _availableYears = new();
+        }
+
+        if (Year == 0)
+        {
+            // The hidden preview route opens on the current (unpublished) year
+            Year = IsPreviewRoute ? DateTime.Now.Year
+                : _availableYears.Count > 0 ? _availableYears.First() : DateTime.Now.Year - 1;
         }
     }
 
@@ -788,10 +736,29 @@ else
     {
         _loading = true;
         _currentSlide = 0;
+        _animatedSlide = -1;
+        _notPublished = false;
+        _isPreview = false;
 
         try
         {
+            // The current year is hidden until an admin publishes it; admins can preview it early.
+            if (!_availableYears.Contains(Year) && Year >= DateTime.Now.Year)
+            {
+                if (IsPreviewRoute || await IsAdminAsync())
+                {
+                    _isPreview = true;
+                }
+                else
+                {
+                    _notPublished = true;
+                    _recap = null;
+                    return;
+                }
+            }
+
             _recap = await Http.GetFromJsonAsync<YearlyRecapDto>($"api/recap/{Year}");
+            _slides = _recap is { IsEmpty: false } ? BuildSlides(_recap) : new();
         }
         catch
         {
@@ -803,55 +770,165 @@ else
         }
     }
 
+    private async Task<bool> IsAdminAsync()
+    {
+        try
+        {
+            var required = await Http.GetFromJsonAsync<AuthRequiredResponse>("api/admin/auth-required");
+            if (required is { Required: false }) return true;
+
+            var stored = await JS.InvokeAsync<string?>("sessionStorage.getItem", "adminAuth");
+            if (string.IsNullOrEmpty(stored)) return false;
+
+            var verify = await Http.PostAsJsonAsync("api/admin/verify", new { Password = stored });
+            return verify.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private async Task OnYearChanged(int newYear)
     {
         Year = newYear;
-        Navigation.NavigateTo($"/recap/{Year}");
+        Navigation.NavigateTo(IsPreviewRoute ? $"/recap-preview/{Year}" : $"/recap/{Year}");
         await LoadRecapAsync();
     }
 
-    private void NextSlide()
+    // ----- Slide deck -----
+
+    private enum SlideKind
     {
-        if (_currentSlide < TotalSlides)
+        Intro, Chapter,
+        Encounters, Hours, Calendar, BiggestNight, VsLastYear,
+        FirstEvers, HardestWon, MostKilled, Nemesis, MostAttempted, LongestFight,
+        HtcmOverview, HtcmJourney, HtcmNights, HtcmBest, HtcmCrew, HtcmShame,
+        Classes, TopDps, Damage, Breakbar, DamageTaken, Deaths,
+        Award, HallOfFame, Finale
+    }
+
+    private record ConfettiOptions(int Count, int Delay, string[]? Colors = null);
+
+    private record SlideDef(
+        SlideKind Kind,
+        string Theme,
+        string Chapter,
+        int Index = 0,
+        string Title = "",
+        string Subtitle = "",
+        ConfettiOptions? Confetti = null);
+
+    private static readonly string[] GoldConfetti = { "#fbbf24", "#f59e0b", "#fde68a", "#ffffff" };
+    private static readonly string[] VoidConfetti = { "#a78bfa", "#22d3ee", "#f0abfc", "#ffffff" };
+
+    /// <summary>
+    /// Builds the slide deck from whatever data the year has. Slides (and whole chapters)
+    /// with nothing to show are left out, so older years still get a sensible recap.
+    /// </summary>
+    private List<SlideDef> BuildSlides(YearlyRecapDto r)
+    {
+        var slides = new List<SlideDef> { new(SlideKind.Intro, "intro", "") };
+        var chapter = 0;
+
+        void Chapter(string theme, string title, string subtitle, List<SlideDef> content)
         {
-            _currentSlide++;
+            if (content.Count == 0) return;
+            chapter++;
+            slides.Add(new SlideDef(SlideKind.Chapter, theme, "", chapter, title, subtitle));
+            slides.AddRange(content);
         }
-    }
 
-    private void PreviousSlide()
-    {
-        if (_currentSlide > 0)
+        // 1. The Grind
+        const string grind = "grind";
+        var grindSlides = new List<SlideDef>
         {
-            _currentSlide--;
+            new(SlideKind.Encounters, grind, "The Grind"),
+            new(SlideKind.Hours, grind, "The Grind"),
+        };
+        if (r.RaidCalendar?.Count > 0) grindSlides.Add(new(SlideKind.Calendar, grind, "The Grind"));
+        if (r.BiggestNight != null) grindSlides.Add(new(SlideKind.BiggestNight, grind, "The Grind"));
+        if (r.PreviousYear != null) grindSlides.Add(new(SlideKind.VsLastYear, grind, "The Grind"));
+        Chapter(grind, "The Grind", "Showing up, night after night", grindSlides);
+
+        // 2. The Journey
+        const string story = "story";
+        var storySlides = new List<SlideDef>();
+        if (r.FirstKills?.Any(f => f.IsFirstEver) == true)
+            storySlides.Add(new(SlideKind.FirstEvers, story, "The Journey", Confetti: new(120, 300)));
+        if (HardestWon != null) storySlides.Add(new(SlideKind.HardestWon, story, "The Journey"));
+        if (r.MostKilledBoss != null) storySlides.Add(new(SlideKind.MostKilled, story, "The Journey"));
+        if (r.MostWipedBoss != null) storySlides.Add(new(SlideKind.Nemesis, story, "The Journey"));
+        if (r.MostAttemptedBosses?.Count > 0) storySlides.Add(new(SlideKind.MostAttempted, story, "The Journey"));
+        if (r.LongestFight != null) storySlides.Add(new(SlideKind.LongestFight, story, "The Journey"));
+        Chapter(story, "The Journey", "Firsts, nemeses and grudges", storySlides);
+
+        // 3. HTCM
+        if (r.Htcm != null)
+        {
+            const string v = "void";
+            const string name = "Into the Void";
+            var htcm = new List<SlideDef> { new(SlideKind.HtcmOverview, v, name) };
+            if (r.Htcm.Milestones.Count > 0) htcm.Add(new(SlideKind.HtcmJourney, v, name));
+            if (r.Htcm.NightlyBest.Count >= 2) htcm.Add(new(SlideKind.HtcmNights, v, name));
+            htcm.Add(new(SlideKind.HtcmBest, v, name,
+                Confetti: r.Htcm.Killed ? new(260, 900, VoidConfetti) : null));
+            if (r.Htcm.TopAttendees.Count > 0) htcm.Add(new(SlideKind.HtcmCrew, v, name));
+            if (r.Htcm.MechanicShame.Count > 0) htcm.Add(new(SlideKind.HtcmShame, v, name));
+            Chapter(v, name, "Harvest Temple CM: the prog", htcm);
         }
+
+        // 4. The Squad
+        const string squad = "squad";
+        var squadSlides = new List<SlideDef>();
+        if (r.FavoriteBaseClass != null) squadSlides.Add(new(SlideKind.Classes, squad, "The Squad"));
+        if (r.TopDpsPerformance != null) squadSlides.Add(new(SlideKind.TopDps, squad, "The Squad"));
+        if (r.TotalDamage > 0) squadSlides.Add(new(SlideKind.Damage, squad, "The Squad"));
+        if (r.TotalBreakbarDamage > 0) squadSlides.Add(new(SlideKind.Breakbar, squad, "The Squad"));
+        if (r.TotalDamageTaken > 0) squadSlides.Add(new(SlideKind.DamageTaken, squad, "The Squad"));
+        squadSlides.Add(new(SlideKind.Deaths, squad, "The Squad"));
+        Chapter(squad, "The Squad", "Numbers go up (and so do deaths)", squadSlides);
+
+        // 5. Awards
+        if (r.Awards?.Count > 0)
+        {
+            const string gold = "gold";
+            var awardSlides = r.Awards
+                .Select((a, i) => new SlideDef(SlideKind.Award, a.IsPositive ? gold : "shame", "The Awards", i,
+                    Confetti: a.IsPositive ? new(140, 1700, GoldConfetti) : null))
+                .ToList();
+            awardSlides.Add(new(SlideKind.HallOfFame, gold, "The Awards"));
+            Chapter(gold, "The Awards", "Glory for some. Shame for others.", awardSlides);
+        }
+
+        slides.Add(new SlideDef(SlideKind.Finale, "finale", "", Confetti: new(220, 400)));
+        return slides;
     }
 
-    private void GoToSlide(int slide)
+    // ----- Formatting -----
+
+    private static string Inv(double value) => value.ToString(CultureInfo.InvariantCulture);
+    private static string Inv(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string FormatLarge(double value) => value switch
     {
-        _currentSlide = slide;
-    }
+        >= 1_000_000_000 => $"{value / 1_000_000_000:F2}B",
+        >= 1_000_000 => $"{value / 1_000_000:F1}M",
+        >= 1_000 => $"{value / 1_000:F1}K",
+        _ => value.ToString("N0")
+    };
 
-    private static string FormatDamage(long damage)
+    private static string FormatDuration(double seconds)
     {
-        if (damage >= 1_000_000_000)
-            return $"{damage / 1_000_000_000.0:F2}B";
-        if (damage >= 1_000_000)
-            return $"{damage / 1_000_000.0:F1}M";
-        if (damage >= 1_000)
-            return $"{damage / 1_000.0:F1}K";
-        return damage.ToString("N0");
+        var t = TimeSpan.FromSeconds(seconds);
+        return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
     }
 
-    private static string FormatBreakbar(decimal breakbar)
-    {
-        if (breakbar >= 1_000_000)
-            return $"{breakbar / 1_000_000:F1}M";
-        if (breakbar >= 1_000)
-            return $"{breakbar / 1_000:F1}K";
-        return breakbar.ToString("N0");
-    }
+    // ----- DTOs -----
 
-    // DTOs
+    private record GuildNameResponse(string GuildName);
+    private record AuthRequiredResponse(bool Required);
+
     public record YearlyRecapDto(
         int Year,
         bool IsEmpty,
@@ -876,15 +953,18 @@ else
         long TotalDamageTaken = 0,
         List<PlayerDamageTakenStatDto>? TopDamageTakenPlayers = null,
         int TotalResurrects = 0,
-        PlayerResurrectStatDto? ClutchSavesPlayer = null,
-        PlayerDiversityStatDto? MostDiversePlayer = null,
-        EncounterSnapshotDto? FirstEncounter = null,
-        EncounterSnapshotDto? LastEncounter = null,
         LongestFightStatDto? LongestFight = null,
         List<ClassPlayStatDto>? TopBaseClasses = null,
         List<ClassPlayStatDto>? TopSubclasses = null,
         List<string>? FunFacts = null,
-        List<FunStatAchievementDto>? FunStatsAchievements = null
+        int RaidNights = 0,
+        List<RecapRaidDayDto>? RaidCalendar = null,
+        RecapRaidNightDto? BiggestNight = null,
+        RecapMonthStatDto? BusiestMonth = null,
+        List<RecapFirstKillDto>? FirstKills = null,
+        RecapYearComparisonDto? PreviousYear = null,
+        List<AwardDto>? Awards = null,
+        HtcmYearRecapDto? Htcm = null
     );
 
     public record BossKillStatDto(string BossName, bool IsCM, int Kills);
@@ -896,16 +976,28 @@ else
     public record PlayerDamageStatDto(string AccountName, long Damage);
     public record PlayerBreakbarStatDto(string AccountName, decimal BreakbarDamage);
     public record PlayerDamageTakenStatDto(string AccountName, long DamageTaken);
-    public record PlayerResurrectStatDto(string AccountName, int Resurrects);
-    public record PlayerDiversityStatDto(string AccountName, int UniqueSpecs, List<string> Specs);
-    public record EncounterSnapshotDto(string BossName, bool IsCM, bool Success, DateTimeOffset EncounterTime);
     public record LongestFightStatDto(string BossName, bool IsCM, double DurationSeconds);
-    public record FunStatAchievementDto(
-        string Title,
-        string? Description,
-        string MechanicName,
-        bool IsPositive,
-        string WinnerAccountName,
-        int Count
-    );
+    public record RecapRaidDayDto(DateTime Date, int Encounters, int Kills);
+    public record RecapRaidNightDto(DateTime Date, int Kills, int Wipes, double Hours, int Raiders, List<string> BossesKilled);
+    public record RecapMonthStatDto(int Month, int Encounters, int Kills);
+    public record RecapFirstKillDto(string BossName, bool IsCM, DateTime Date, int WipesBefore, bool IsFirstEver);
+    public record RecapYearComparisonDto(int Year, int TotalEncounters, int TotalKills, double HoursRaided, int RaidNights, int TotalDeaths, int UniqueRaiders);
+    public record AwardDto(string Title, string Emoji, string Flavor, bool IsPositive, string Winner, string Value, string? RunnerUp, string? RunnerUpValue);
+    public record HtcmYearRecapDto(
+        int TotalPulls,
+        int Nights,
+        double Hours,
+        bool Killed,
+        DateTime? FirstKillDate,
+        string BestPhase,
+        decimal BestBossHpRemaining,
+        DateTime BestPullDate,
+        List<HtcmMilestoneDto> Milestones,
+        List<HtcmNightBestDto> NightlyBest,
+        List<HtcmAttendeeDto> TopAttendees,
+        List<HtcmMechanicShameDto> MechanicShame);
+    public record HtcmMilestoneDto(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
+    public record HtcmNightBestDto(DateTime Date, int Pulls, int BestPhaseIndex, string BestPhase);
+    public record HtcmAttendeeDto(string AccountName, int Nights, int Pulls);
+    public record HtcmMechanicShameDto(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
 }

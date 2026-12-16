@@ -75,3 +75,11 @@
 code {
     color: #c02d76;
 }
+
+/* Confetti overlay for the yearly recap (created by js/recap.js) */
+.recap-confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+}

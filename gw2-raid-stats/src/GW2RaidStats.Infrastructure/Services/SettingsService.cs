@@ -12,6 +12,7 @@ public class SettingsService
     // Setting keys
     public const string AutoIncludeThresholdKey = "auto_include_threshold";
     public const string RecapIncludeAllBossesKey = "recap_include_all_bosses";
+    public const string RecapPublishedYearKey = "recap_published_year";
     public const string GuildNameKey = "guild_name";
 
     // Default values
@@ -188,6 +189,41 @@ public class SettingsService
             await _db.InsertAsync(new SettingsEntity
             {
                 Key = key,
+                Value = value,
+                UpdatedAt = DateTimeOffset.UtcNow
+            }, token: ct);
+        }
+    }
+
+    /// <summary>
+    /// The current-year recap an admin has published early (before the year is over), or null.
+    /// </summary>
+    public async Task<int?> GetRecapPublishedYearAsync(CancellationToken ct = default)
+    {
+        var setting = await _db.Settings
+            .Where(s => s.Key == RecapPublishedYearKey)
+            .FirstOrDefaultAsync(ct);
+
+        return setting != null && int.TryParse(setting.Value, out var year) ? year : null;
+    }
+
+    /// <summary>
+    /// Publish (year) or unpublish (null) the current-year recap.
+    /// </summary>
+    public async Task SetRecapPublishedYearAsync(int? year, CancellationToken ct = default)
+    {
+        var value = year?.ToString() ?? "";
+        var updated = await _db.Settings
+            .Where(s => s.Key == RecapPublishedYearKey)
+            .Set(s => s.Value, value)
+            .Set(s => s.UpdatedAt, DateTimeOffset.UtcNow)
+            .UpdateAsync(ct);
+
+        if (updated == 0)
+        {
+            await _db.InsertAsync(new SettingsEntity
+            {
+                Key = RecapPublishedYearKey,
                 Value = value,
                 UpdatedAt = DateTimeOffset.UtcNow
             }, token: ct);

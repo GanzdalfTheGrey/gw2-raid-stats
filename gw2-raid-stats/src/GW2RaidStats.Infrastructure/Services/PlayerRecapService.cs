@@ -10,60 +10,7 @@ public class PlayerRecapService
     private readonly IgnoredBossService _ignoredBossService;
     private readonly SettingsService _settingsService;
 
-    // Mapping from elite specializations to base professions
-    private static readonly Dictionary<string, string> SpecToBaseClass = new(StringComparer.OrdinalIgnoreCase)
-    {
-        // Mesmer
-        { "Chronomancer", "Mesmer" },
-        { "Mirage", "Mesmer" },
-        { "Virtuoso", "Mesmer" },
-        { "Troubadour", "Mesmer" },
-        // Guardian
-        { "Dragonhunter", "Guardian" },
-        { "Firebrand", "Guardian" },
-        { "Willbender", "Guardian" },
-        { "Luminary", "Guardian" },
-        // Warrior
-        { "Berserker", "Warrior" },
-        { "Spellbreaker", "Warrior" },
-        { "Bladesworn", "Warrior" },
-        { "Paragon", "Warrior" },
-        // Revenant
-        { "Herald", "Revenant" },
-        { "Renegade", "Revenant" },
-        { "Vindicator", "Revenant" },
-        { "Conduit", "Revenant" },
-        // Ranger
-        { "Druid", "Ranger" },
-        { "Soulbeast", "Ranger" },
-        { "Untamed", "Ranger" },
-        { "Galeshot", "Ranger" },
-        // Thief
-        { "Daredevil", "Thief" },
-        { "Deadeye", "Thief" },
-        { "Specter", "Thief" },
-        { "Antiquary", "Thief" },
-        // Engineer
-        { "Scrapper", "Engineer" },
-        { "Holosmith", "Engineer" },
-        { "Mechanist", "Engineer" },
-        { "Amalgam", "Engineer" },
-        // Necromancer
-        { "Reaper", "Necromancer" },
-        { "Scourge", "Necromancer" },
-        { "Harbinger", "Necromancer" },
-        { "Ritualist", "Necromancer" },
-        // Elementalist
-        { "Tempest", "Elementalist" },
-        { "Weaver", "Elementalist" },
-        { "Catalyst", "Elementalist" },
-        { "Evoker", "Elementalist" },
-    };
 
-    private static readonly HashSet<string> BaseProfessions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Mesmer", "Guardian", "Warrior", "Revenant", "Ranger", "Thief", "Engineer", "Necromancer", "Elementalist"
-    };
 
     // Boon support threshold - 20% works for both old squadBuffs data (~30-50%) and new groupBuffs data (~80-100%)
     private const decimal BoonSupportThreshold = 20m;
@@ -78,14 +25,7 @@ public class PlayerRecapService
         _settingsService = settingsService;
     }
 
-    private static string GetBaseClass(string profession)
-    {
-        if (SpecToBaseClass.TryGetValue(profession, out var baseClass))
-        {
-            return baseClass;
-        }
-        return BaseProfessions.Contains(profession) ? profession : profession;
-    }
+    private static string GetBaseClass(string profession) => ProfessionHelper.GetBaseClass(profession);
 
     public async Task<PlayerYearlyRecap?> GetPlayerYearlyRecapAsync(
         Guid playerId,
