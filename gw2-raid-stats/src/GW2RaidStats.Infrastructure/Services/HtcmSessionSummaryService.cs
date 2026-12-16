@@ -174,10 +174,13 @@ public class HtcmSessionSummaryService
             .Where(s => included.Contains(s.AccountName))
             .ToList();
 
-        var firstDeaths = detail.Pulls
-            .Where(p => p.FirstDeathPlayer != null && included.Contains(p.FirstDeathPlayer))
-            .GroupBy(p => p.FirstDeathPlayer!)
-            .ToDictionary(g => g.Key, g => g.Count());
+        // Wipe breakdown limited to guild members; greens and squad-wide wipes name nobody.
+        var allWipes = detail.WipeBreakdown ?? HtcmWipeAnalyzer.Summarize(Array.Empty<HtcmWipeCause?>());
+        var wipes = allWipes with
+        {
+            PlayerMechanics = allWipes.PlayerMechanics.Where(r => included.Contains(r.AccountName!)).ToList(),
+            InstantDeaths = allWipes.InstantDeaths.Where(r => included.Contains(r.AccountName!)).ToList(),
+        };
 
         var chomps = await GetMechanicCountsAsync(detail, included, PrimordusJawsMechanic, ct);
         var shockwaves = await GetMechanicCountsAsync(detail, included, ShockwaveMechanic, ct);
@@ -210,7 +213,7 @@ public class HtcmSessionSummaryService
         var giantsMiss = giantsTargets
             .Where(r => r.Status == HtcmBurstStatus.Shame).Select(Award).LastOrDefault();
 
-        var shame = BuildShame(playerSlices, firstDeaths, chomps, shockwaves, reds, giantsMiss);
+        var shame = BuildShame(playerSlices, wipes, chomps, shockwaves, reds, giantsMiss);
         var highlights = BuildHighlights(
             burstGroups, dragons, boonUptime, orbPushes, boonRips,
             participation.Resurrects, participation.Breakbar, giantsCookie);
@@ -686,7 +689,7 @@ public class HtcmSessionSummaryService
     // derived from the same pulls.
     private static HtcmSummaryShame BuildShame(
         List<HtcmPlayerPhaseSessionStat> playerSlices,
-        Dictionary<string, int> firstDeaths,
+        HtcmWipeBreakdown wipes,
         Dictionary<string, int> chomps,
         Dictionary<string, int> shockwaves,
         Dictionary<string, int> reds,
@@ -703,7 +706,11 @@ public class HtcmSessionSummaryService
 
         return new HtcmSummaryShame(
             GiantsMiss: giantsMiss,
-            FirstDeathRanking: Ranking(firstDeaths),
+            // Header leader: whoever started the most wipes with a mechanic.
+            WipeStarterRanking: Ranking(wipes.PlayerMechanics
+                .GroupBy(r => r.AccountName!)
+                .ToDictionary(g => g.Key, g => g.Sum(r => r.Count))),
+            Wipes: wipes,
             DebilRanking: debilRanking,
             ChompRanking: Ranking(chomps),
             ShockwaveRanking: Ranking(shockwaves),
@@ -998,7 +1005,8 @@ public record HtcmSummaryBoonRow(string AccountName, string Boon, double Points,
 /// </summary>
 public record HtcmSummaryShame(
     HtcmBurstAward? GiantsMiss,
-    List<HtcmShameRank> FirstDeathRanking,
+    List<HtcmShameRank> WipeStarterRanking,
+    HtcmWipeBreakdown Wipes,
     List<HtcmShameRank> DebilRanking,
     List<HtcmShameRank> ChompRanking,
     List<HtcmShameRank> ShockwaveRanking,

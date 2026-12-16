@@ -198,7 +198,7 @@ else
                                     <MudTh>Phase</MudTh>
                                     <MudTh>HP Left</MudTh>
                                     <MudTh>Squad DPS</MudTh>
-                                    <MudTh>First Death</MudTh>
+                                    <MudTh>Wipe Cause</MudTh>
                                     <MudTh Style="width: 60px;"></MudTh>
                                 </HeaderContent>
                                 <RowTemplate>
@@ -234,17 +234,17 @@ else
                                         </MudProgressLinear>
                                     </MudTd>
                                     <MudTd DataLabel="Squad DPS">@((context.SquadDps / 1000.0).ToString("F1"))k</MudTd>
-                                    <MudTd DataLabel="First Death">
-                                        @if (!string.IsNullOrEmpty(context.FirstDeathPlayer))
+                                    <MudTd DataLabel="Wipe Cause">
+                                        @if (context.WipeCause is { } wipe)
                                         {
                                             <MudStack Spacing="0">
-                                                <MudText Typo="Typo.caption">@FormatAccountName(context.FirstDeathPlayer)</MudText>
-                                                <MudText Typo="Typo.caption" Color="Color.Secondary">@FormatDuration(context.FirstDeathTime ?? TimeSpan.Zero)</MudText>
+                                                <MudText Typo="Typo.caption">@WipeCauseHeadline(wipe)</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary">@WipeCauseDetail(wipe) · @FormatDuration(wipe.Time)</MudText>
                                             </MudStack>
                                         }
                                         else
                                         {
-                                            <MudText Typo="Typo.caption" Color="Color.Success">None</MudText>
+                                            <MudText Typo="Typo.caption" Color="Color.Success">@(context.Success ? "Kill" : "None")</MudText>
                                         }
                                     </MudTd>
                                     <MudTd>
@@ -352,6 +352,88 @@ else
                                 </ChildRowContent>
                             </MudTable>
                             </div>
+
+                            <!-- Wipe Breakdown — what started each wipe. Only the first two groups
+                                 blame a player; failed greens and squad-wide downs blame nobody. -->
+                            @if (_sessionDetail.WipeBreakdown is { } wipes && (wipes.PlayerMechanics.Count > 0 || wipes.InstantDeaths.Count > 0 || wipes.FailedGreens > 0 || wipes.SquadWide.Count > 0))
+                            {
+                                <MudExpansionPanels Class="mt-4">
+                                    <MudExpansionPanel Class="htcm-insight-panel" Text="Wipe Breakdown" Expanded="true">
+                                        <MudGrid Spacing="2">
+                                            <MudItem xs="12" md="6">
+                                                <MudText Typo="Typo.subtitle2">Player + Mechanic</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-1">Went down to a mechanic and started the wipe</MudText>
+                                                @if (wipes.PlayerMechanics.Count > 0)
+                                                {
+                                                    <MudSimpleTable Dense="true" Style="background-color: transparent;">
+                                                        <tbody>
+                                                            @foreach (var r in wipes.PlayerMechanics)
+                                                            {
+                                                                <tr>
+                                                                    <td>@FormatAccountName(r.AccountName ?? "")</td>
+                                                                    <td>@r.Mechanic</td>
+                                                                    <td style="text-align: right;">@r.Count</td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </MudSimpleTable>
+                                                }
+                                                else
+                                                {
+                                                    <MudText Typo="Typo.body2">—</MudText>
+                                                }
+                                            </MudItem>
+                                            <MudItem xs="12" md="6">
+                                                <MudText Typo="Typo.subtitle2">Instant Death</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-1">Died with no mechanic logged: /gg or off the edge</MudText>
+                                                @if (wipes.InstantDeaths.Count > 0)
+                                                {
+                                                    <MudSimpleTable Dense="true" Style="background-color: transparent;">
+                                                        <tbody>
+                                                            @foreach (var r in wipes.InstantDeaths)
+                                                            {
+                                                                <tr>
+                                                                    <td>@FormatAccountName(r.AccountName ?? "")</td>
+                                                                    <td style="text-align: right;">@r.Count</td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </MudSimpleTable>
+                                                }
+                                                else
+                                                {
+                                                    <MudText Typo="Typo.body2">—</MudText>
+                                                }
+
+                                                <MudText Typo="Typo.subtitle2" Class="mt-3">Failed Green</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-1">The log can't tell who missed it, so nobody is blamed</MudText>
+                                                <MudText Typo="Typo.body2">@(wipes.FailedGreens == 0 ? "—" : wipes.FailedGreens == 1 ? "1 wipe" : $"{wipes.FailedGreens} wipes")</MudText>
+
+                                                <MudText Typo="Typo.subtitle2" Class="mt-3">Squad-wide (Other)</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-1">Several players down at once to something other than a green</MudText>
+                                                @if (wipes.SquadWide.Count > 0)
+                                                {
+                                                    <MudSimpleTable Dense="true" Style="background-color: transparent;">
+                                                        <tbody>
+                                                            @foreach (var r in wipes.SquadWide)
+                                                            {
+                                                                <tr>
+                                                                    <td>@(r.Mechanic ?? "Unknown")</td>
+                                                                    <td style="text-align: right;">@r.Count</td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </MudSimpleTable>
+                                                }
+                                                else
+                                                {
+                                                    <MudText Typo="Typo.body2">—</MudText>
+                                                }
+                                            </MudItem>
+                                        </MudGrid>
+                                    </MudExpansionPanel>
+                                </MudExpansionPanels>
+                            }
 
                             <!-- Session Burst Averages — same table shape as a single pull's
                                  burst comparison but aggregated across every pull in the session,
@@ -1074,6 +1156,22 @@ else
         return Color.Default;
     }
 
+    // Pulls table: the player to blame, or the squad-level cause when nobody is.
+    private static string WipeCauseHeadline(HtcmWipeCauseDto wipe) => wipe.Category switch
+    {
+        HtcmWipeCategory.FailedGreen => "Failed green",
+        HtcmWipeCategory.SquadWide => "Squad-wide",
+        _ => string.Join(", ", wipe.Players.Select(FormatAccountName))
+    };
+
+    private static string WipeCauseDetail(HtcmWipeCauseDto wipe) => wipe.Category switch
+    {
+        HtcmWipeCategory.PlayerMechanic => wipe.Mechanic ?? "",
+        HtcmWipeCategory.InstantDeath => "Instant death (/gg or edge)",
+        HtcmWipeCategory.FailedGreen => "No blame",
+        _ => wipe.Mechanic ?? "Unknown cause"
+    };
+
     private static string FormatAccountName(string accountName)
     {
         // Remove leading dot if present and truncate if too long
@@ -1595,8 +1693,22 @@ else
         List<HtcmPlayerMechanicsDto> PlayerMechanics,
         List<HtcmPlayerPhaseSessionStatDto>? PlayerPhaseStats = null,
         HtcmRunBurstGroupsDto? SessionBurstAverages = null,
-        HtcmPhaseBreakdownsDto? PhaseBreakdowns = null
+        HtcmPhaseBreakdownsDto? PhaseBreakdowns = null,
+        HtcmWipeBreakdownDto? WipeBreakdown = null
     );
+
+    // Mirrors HtcmWipeCategory on the server (sent as a number).
+    public enum HtcmWipeCategory { PlayerMechanic = 0, InstantDeath = 1, FailedGreen = 2, SquadWide = 3 }
+
+    public record HtcmWipeCauseDto(HtcmWipeCategory Category, List<string> Players, string? Mechanic, TimeSpan Time);
+
+    public record HtcmWipeCountDto(string? AccountName, string? Mechanic, int Count);
+
+    public record HtcmWipeBreakdownDto(
+        List<HtcmWipeCountDto> PlayerMechanics,
+        List<HtcmWipeCountDto> InstantDeaths,
+        int FailedGreens,
+        List<HtcmWipeCountDto> SquadWide);
 
     public record HtcmPhaseBreakdownsDto(
         HtcmPhaseBreakdownDto? Timecaster,
@@ -1647,8 +1759,7 @@ else
         bool Success,
         string? LogUrl,
         List<HtcmPhaseStatsDto> PhaseStats,
-        string? FirstDeathPlayer,
-        TimeSpan? FirstDeathTime,
+        HtcmWipeCauseDto? WipeCause,
         HtcmRunBurstGroupsDto? BurstGroups = null
     );
 

@@ -399,20 +399,22 @@ public class HtcmProgService
             })
             .ToList();
 
-        // Get first death per encounter (mechanic name "Dead" in Elite Insights)
-        var firstDeaths = await _db.MechanicEvents
-            .InnerJoin(_db.Players, (m, p) => m.PlayerId == p.Id, (m, p) => new { m, p })
+        // What started each wipe. Left join: failed greens are logged against the
+        // environment, not a player.
+        var wipeEvents = await _db.MechanicEvents
+            .LeftJoin(_db.Players, (m, p) => m.PlayerId == p.Id, (m, p) => new { m, p })
             .Where(x => encounterIds.Contains(x.m.EncounterId) &&
-                        x.m.MechanicName == "Dead")
-            .OrderBy(x => x.m.EventTimeMs)
+                        !HtcmWipeAnalyzer.SkippedOnLoad.Contains(x.m.MechanicName))
+            .Select(x => new
+            {
+                x.m.EncounterId,
+                Event = new HtcmWipeEvent((string?)x.p.AccountName, x.m.MechanicName, x.m.MechanicFullName, x.m.EventTimeMs)
+            })
             .ToListAsync(ct);
 
-        var firstDeathByEncounter = firstDeaths
-            .GroupBy(x => x.m.EncounterId)
-            .ToDictionary(
-                g => g.Key,
-                g => g.First()
-            );
+        var wipeCauseByEncounter = wipeEvents
+            .GroupBy(x => x.EncounterId)
+            .ToDictionary(g => g.Key, g => HtcmWipeAnalyzer.Analyze(g.Select(x => x.Event).ToList()));
 
         // Build pull data
         var pulls = new List<HtcmPull>();
@@ -457,14 +459,9 @@ public class HtcmProgService
                 ))
                 .ToList();
 
-            // Get first death for this encounter
-            string? firstDeathPlayer = null;
-            TimeSpan? firstDeathTime = null;
-            if (firstDeathByEncounter.TryGetValue(encounter.Id, out var firstDeath))
-            {
-                firstDeathPlayer = firstDeath.p.AccountName;
-                firstDeathTime = TimeSpan.FromMilliseconds(firstDeath.m.EventTimeMs);
-            }
+            // A kill has no wipe to explain.
+            var wipeCause = !encounter.Success && wipeCauseByEncounter.TryGetValue(encounter.Id, out var cause)
+                ? cause : null;
 
             // Burst groups (Timecaster / Giants / Saltspray) — null when no player-phase
             // rows exist for this encounter (pre-migration-032 import).
@@ -492,8 +489,7 @@ public class HtcmProgService
                 encounter.Success,
                 encounter.LogUrl,
                 encounterPhaseStats,
-                firstDeathPlayer,
-                firstDeathTime,
+                wipeCause,
                 burstGroups
             ));
         }
@@ -567,7 +563,8 @@ public class HtcmProgService
             playerMechanics,
             playerPhaseSessionStats,
             sessionBurstAverages,
-            phaseBreakdowns
+            phaseBreakdowns,
+            HtcmWipeAnalyzer.Summarize(pulls.Select(p => p.WipeCause))
         );
     }
 
@@ -1177,7 +1174,8 @@ public record HtcmSessionDetail(
     List<HtcmPlayerMechanics> PlayerMechanics,
     List<HtcmPlayerPhaseSessionStat>? PlayerPhaseStats = null,
     HtcmRunBurstGroups? SessionBurstAverages = null,
-    HtcmPhaseBreakdowns? PhaseBreakdowns = null
+    HtcmPhaseBreakdowns? PhaseBreakdowns = null,
+    HtcmWipeBreakdown? WipeBreakdown = null
 );
 
 // Per-pull breakdown of each burst window for the HTCM prog page's phase tabs.
@@ -1236,8 +1234,7 @@ public record HtcmPull(
     bool Success,
     string? LogUrl,
     List<HtcmPhaseStats> PhaseStats,
-    string? FirstDeathPlayer,
-    TimeSpan? FirstDeathTime,
+    HtcmWipeCause? WipeCause,
     HtcmRunBurstGroups? BurstGroups = null
 );
 

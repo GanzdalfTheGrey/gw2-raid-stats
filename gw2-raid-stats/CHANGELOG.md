@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Tap the left or right side of the recap to go back or forward.
   - A Fullscreen button (or press F) shows only the recap, for screen sharing.
 
+### Changed
+- **HTCM Prog: "First Death" is gone, replaced by "Wipe Cause".** Each pull now shows what actually started the wipe, not whoever typed /gg first. Downs that got rezzed don't count.
+  - A new **Wipe Breakdown** section on the Session tab sorts every wipe into: **Player + Mechanic** (who went down, and to what), **Instant Death** (/gg or falling off the edge), **Failed Green**, and **Squad-wide**. Failed greens and squad-wide wipes don't count against anyone.
+  - Spread overlaps (Targeted Expulsion) are blamed on whoever stood in a spread without a bait of their own. If everyone hit had a bait, they share the blame.
+  - In the Discord session summary, the Wall of Shame's "First Death" is now **Wipe Starter**, and the full breakdown includes the Wipe Breakdown.
+
 ### Fixed
 - **Yearly Recap:** the newest elite specs now count towards their class in "favourite class" (for example, Paragon counts as Warrior).
 - **Yearly Recap:** raids on New Year's Eve now count towards the year they happened in.

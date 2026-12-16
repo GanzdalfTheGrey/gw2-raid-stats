@@ -132,7 +132,7 @@ public class HtcmSessionSummaryNotificationHandler : INotificationHandler
         if (wallOfShameEnabled)
         {
             var shameLines = new List<string>();
-            ShameLeaderLine(shameLines, "First Death", s.Shame.FirstDeathRanking, "pull", "pulls");
+            ShameLeaderLine(shameLines, "Wipe Starter", s.Shame.WipeStarterRanking, "wipe", "wipes");
             ShameLeaderLine(shameLines, "Debilitated in Giants", s.Shame.DebilRanking, "pull", "pulls");
             ShameLeaderLine(shameLines, "Chomped", s.Shame.ChompRanking);
             ShameLeaderLine(shameLines, "Shockwaved", s.Shame.ShockwaveRanking);
@@ -388,7 +388,7 @@ public class HtcmSessionSummaryNotificationHandler : INotificationHandler
             body.AppendLine();
         }
 
-        Section("First Death", shame.FirstDeathRanking, "pull", "pulls");
+        AppendWipeBreakdown(body, shame.Wipes);
         Section("Debilitated in Giants", shame.DebilRanking, "pull", "pulls");
         Section("Chomped", shame.ChompRanking, "hit", "hits");
         Section("Shockwaved", shame.ShockwaveRanking, "hit", "hits");
@@ -401,6 +401,37 @@ public class HtcmSessionSummaryNotificationHandler : INotificationHandler
             .WithColor(Color.DarkRed)
             .WithDescription(body.ToString().TrimEnd())
             .Build();
+    }
+
+    // What started each wipe: players shamed with the mechanic that got them, then /gg or
+    // edge deaths, then the squad-level causes that don't count against anyone.
+    private static void AppendWipeBreakdown(StringBuilder body, HtcmWipeBreakdown wipes)
+    {
+        if (wipes.IsEmpty) return;
+
+        static string Pulls(int n) => n == 1 ? "1 wipe" : $"{n} wipes";
+
+        body.AppendLine("**Wipe Breakdown**");
+        foreach (var r in wipes.PlayerMechanics.Take(MaxRows))
+        {
+            body.AppendLine($"{FormatName(r.AccountName!)} — {r.Mechanic} ({Pulls(r.Count)})");
+        }
+        AppendOverflow(body, wipes.PlayerMechanics.Count);
+        if (wipes.InstantDeaths.Count > 0)
+        {
+            body.AppendLine("_Instant death (/gg or edge):_ " + string.Join(", ",
+                wipes.InstantDeaths.Select(r => $"{FormatName(r.AccountName!)} ({r.Count})")));
+        }
+        if (wipes.FailedGreens > 0)
+        {
+            body.AppendLine($"_Failed green:_ {Pulls(wipes.FailedGreens)}");
+        }
+        if (wipes.SquadWide.Count > 0)
+        {
+            body.AppendLine("_Squad-wide:_ " + string.Join(", ",
+                wipes.SquadWide.Select(r => $"{r.Mechanic ?? "unknown"} ({r.Count})")));
+        }
+        body.AppendLine();
     }
 
     // Damage with its DPS in parentheses. DPS drops the decimal here purely to keep the
