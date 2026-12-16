@@ -88,6 +88,11 @@ else
         <div class="slide" @key="_currentSlide">
             @RenderSlide(slide)
         </div>
+
+        <button type="button" class="fullscreen-btn" title="Fullscreen (F)" @onclick="ToggleFullscreen">
+            <span class="fs-enter"><MudIcon Icon="@Icons.Material.Filled.Fullscreen" /></span>
+            <span class="fs-exit"><MudIcon Icon="@Icons.Material.Filled.FullscreenExit" /></span>
+        </button>
     </div>
 
     <div class="controls">
@@ -107,8 +112,6 @@ else
             <MudIcon Icon="@Icons.Material.Filled.Keyboard" Size="Size.Small" Class="mr-1" Style="vertical-align: middle;" />
             Arrow keys or tap the sides to navigate · F for fullscreen
         </MudText>
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Fullscreen"
-                   OnClick="ToggleFullscreen">Fullscreen</MudButton>
         <MudSelect T="int" Value="Year" ValueChanged="OnYearChanged" Dense="true" Label="Year" Style="width: 100px;">
             @foreach (var y in YearOptions)
             {
@@ -678,7 +681,6 @@ else
         }
     }
 
-    [JSInvokable]
     private async Task ToggleFullscreen()
     {
         try
@@ -691,6 +693,7 @@ else
         }
     }
 
+    [JSInvokable]
     public void HandleKeyDown(string key)
     {
         if (key == "F")

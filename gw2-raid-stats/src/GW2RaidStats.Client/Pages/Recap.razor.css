@@ -26,6 +26,36 @@
     border-radius: 0;
 }
 
+/* Fullscreen toggle: bottom-right corner of the stage, above the tap zones */
+.fullscreen-btn {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(248, 250, 252, 0.7);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.fullscreen-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #f8fafc;
+}
+
+.fs-exit { display: none; }
+.stage:fullscreen .fs-enter { display: none; }
+.stage:fullscreen .fs-exit { display: flex; }
+.fs-enter { display: flex; }
+
 .theme-intro  { --a1: #6366f1; --a2: #ec4899; --a3: #a855f7; --bg: #110b24; }
 .theme-grind  { --a1: #38bdf8; --a2: #6366f1; --a3: #22d3ee; --bg: #071426; }
 .theme-story  { --a1: #c084fc; --a2: #f472b6; --a3: #818cf8; --bg: #170b26; }
