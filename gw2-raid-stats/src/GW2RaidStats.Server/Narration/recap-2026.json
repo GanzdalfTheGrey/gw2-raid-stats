@@ -133,8 +133,8 @@
     },
     {
       "key": "Award:Lead Pumper",
-      "text": "Twenty thousand, one hundred and thirty-one damage per second, on average, on every kill. *[beat]* Ganz: the apex hunter of the herd. Eve came close, at nineteen thousand six hundred. *[pause]* In nature… close is not first.",
-      "note": "Near tie: Ganz 20,131 vs Eve 19,654 average DPS."
+      "text": "Measured against the rest of the herd, boss by boss, one hunter strikes hardest. *[beat]* Ganz: eleven point four percent above the herd's usual. Mocha came close, at nine point four. *[pause]* In nature… close is not first.",
+      "note": "Scored vs the guild's median DPS on each boss; pure-DPS kills only, no HTCM, no job kills, time dead/downed removed. Ganz +11.4% vs Mocha +9.4%."
     },
     {
       "key": "Award:Most Improved",
@@ -142,21 +142,23 @@
     },
     {
       "key": "Award:Guardian Angel",
-      "text": "When a member of the herd falls, most move on. *[beat]* Thomin stays. Thirty-four minutes this year, spent reviving the fallen. Toasty gave thirty-two. *[pause]* Toasty also needed most of them.",
-      "note": "Near tie: Thomin 34 vs Toasty 32 minutes reviving."
+      "text": "When a member of the herd falls, most move on. *[beat]* Ganz stays. Twenty-three minutes this year, spent reviving the fallen. Thomin, just behind, gave twenty-two. *[pause]* Between them… very few were left behind.",
+      "note": "Near tie: Ganz 23 vs Thomin 22 minutes reviving. No HTCM."
     },
     {
       "key": "Award:Floor Inspector",
-      "text": "And here, a rare sight. *[beat]* Toasty, in their natural resting position. One point seven hours this year, spent on the ground. *[pause]* Scientists first believed Toasty was falling. We now understand… Toasty was studying the terrain."
+      "text": "And here, a rare sight. *[beat]* Toasty, in their natural resting position. Forty-three minutes this year, spent on the ground. Noot Noot was found nearby, at thirty-seven. *[pause]* Scientists first believed Toasty was falling. We now understand… Toasty was studying the terrain.",
+      "note": "Toasty 43 vs Noot Noot 37 minutes downed. No HTCM."
     },
     {
       "key": "Award:Unkillable",
-      "text": "One death for every one point six fights. In a herd that died ten thousand times… Ent survived. *[beat]* Ganz came painfully close, at one every one point five. *[pause]* A survivor, in a family of fainters.",
-      "note": "Near tie: Ent 1 death per 1.6 fights vs Ganz 1 per 1.5."
+      "text": "One death for every two point four fights. In a herd that died ten thousand times… Ent survived. *[beat]* Toasty came painfully close, at one every two point three. *[pause]* Remarkable, for a creature so often found on the floor.",
+      "note": "Near tie: Ent 1 death per 2.4 fights vs Toasty 1 per 2.3. No HTCM."
     },
     {
       "key": "Award:Glass Cannon",
-      "text": "A hundred and thirteen thousand damage taken, every fight. *[beat]* Ganz strikes hard… and is struck harder. *[pause]* Nature always keeps its balance."
+      "text": "Nearly a hundred and fifty thousand damage taken, every fight. *[beat]* Mocha strikes hard… and is struck harder. Rikka, barely behind, at a hundred and forty-seven thousand. *[pause]* Nature always keeps its balance.",
+      "note": "Near tie: Mocha 149.7K vs Rikka 146.5K damage taken per fight. No HTCM."
     },
     {
       "key": "Award:Shapeshifter",
@@ -167,22 +169,28 @@
       "text": "Eighty-one percent of all fights, as a Mechanist. *[beat]* Eve has found a niche… and will not be leaving it."
     },
     {
+      "key": "Award:Jack of All Trades",
+      "text": "Pylon. Messenger kiter. Tank. Cannons. Golem, mushrooms, shields and orbs. *[beat]* Sixty-one times this year, Thomin took the job no one else wanted… all ten of them. *[pause]* The herd survives, because someone carries the shield."
+    },
+    {
       "key": "Award:Cleanse Machine",
-      "text": "Sixteen thousand, six hundred and seven conditions, groomed away. *[beat]* Ent: the cleanest creature in Tyria. Pornfessor, a close second, at fifteen thousand seven hundred.",
-      "note": "Near tie: Ent 16,607 vs Pornfessor 15,714 cleanses."
+      "text": "Fourteen conditions, groomed away, in every single fight. *[beat]* Steve: the cleanest creature in Tyria. Ent, a close second, at nearly thirteen. *[pause]* Where Steve passes… nothing festers.",
+      "note": "Per fight: Steve 14.3 vs Ent 12.9 cleanses. No HTCM."
     },
     {
       "key": "Award:Boon Thief",
-      "text": "Twelve thousand and thirty-eight boons, stolen straight from the enemy. *[beat]* Toasty takes. *[pause]* It is simply in Toasty's nature."
+      "text": "One thousand, three hundred and nine boons, stolen straight from the enemy. *[beat]* Rikka takes. Toasty, the next most light-fingered, took a thousand and thirty-eight. *[pause]* It is simply in Rikka's nature.",
+      "note": "Rikka 1,309 vs Toasty 1,038 boons stripped. No HTCM."
     },
     {
       "key": "Award:Breakbar Bully",
-      "text": "One point nine million breakbar damage. *[beat]* When a beast raises its defences, it is Ent who tears them down."
+      "text": "Four hundred and forty-three thousand breakbar damage. *[beat]* When a beast raises its defences, it is Thomin who tears them down. Ent, a whisker behind, at four hundred and thirty-nine thousand. *[pause]* The beasts did not enjoy it.",
+      "note": "Near tie: Thomin 442.9K vs Ent 438.8K. No HTCM, fights on a job left out."
     },
     {
       "key": "Award:Social Distancer",
-      "text": "Four hundred and thirty-nine units from the herd, on average. *[beat]* Steve, at four hundred and thirty-eight. *[pause]* Two solitary creatures… who have clearly agreed to be alone together.",
-      "note": "Near tie: Pornfessor 439 vs Steve 438 units from the stack."
+      "text": "Four hundred and fifty-eight units from the herd, on average. *[beat]* Toasty. And Thomin, at four hundred and fifty-three. *[pause]* Two solitary creatures… who have clearly agreed to be alone together.",
+      "note": "Near tie: Toasty 458 vs Thomin 453 units from the stack. No HTCM, fights on a job left out."
     },
     {
       "key": "Award:Best Duo",
@@ -201,24 +209,8 @@
       "text": "Behold Steve, the immovable. Stunned, dazed or turned to stone, five hundred and fifty-five times. *[beat]* On six great beasts, no other member of the herd was ever held. *[pause]* Steve does not dodge. Steve… receives."
     },
     {
-      "key": "Award:Made Eye Contact",
-      "text": "The herd was warned: do not look at the eye. *[pause]* Twenty-one times… Toasty looked at the eye."
-    },
-    {
       "key": "Award:Pinned Down",
       "text": "Twenty-nine times, Qadim pinned Lyn to the ground. *[beat]* Rikka, the next most pinned, managed nine. *[pause]* Qadim, it seems, has a type."
-    },
-    {
-      "key": "Award:Dragon's Breath",
-      "text": "Thirty-three times, the wyvern's fire found Ent. *[beat]* Even the hardiest creatures… get a little singed."
-    },
-    {
-      "key": "Award:Pied Piper",
-      "text": "Two hundred and ninety-five times, Dhuum's messengers locked onto Thomin… and followed, wherever Thomin led. *[pause]* A migration… of one."
-    },
-    {
-      "key": "Award:Sword in the Stone",
-      "text": "Eighty-two great swings of the conjured greatsword. *[beat]* On the Conjured Amalgamate, one member of the herd took up the blade, again and again. *[pause]* Arise, Sir Thomin."
     },
     {
       "key": "Award:Certified Pylon",
@@ -230,7 +222,8 @@
     },
     {
       "key": "Award:Resident Rikka",
-      "text": "No one has ever seen Rikka arrive. Only the shimmer of a portal… and then the herd, already there. *[beat]* How many portals did Rikka open this year? *[pause]* We tried to count. *[beat]* The number does not exist."
+      "text": "No one has ever seen Rikka arrive. Only the shimmer of a portal… and then the herd, already there. *[beat]* How many portals did Rikka open this year? *[pause]* We counted. *[beat]* Two thousand, seven hundred and twenty-nine. *[pause]* The herd has forgotten how to walk.",
+      "note": "Portals placed, counted from the Elite Insights rotations (scripts/count_portals.py)."
     },
     {
       "key": "Award:Monkey Diff",
@@ -259,6 +252,18 @@
     {
       "key": "Award:The Chosen One",
       "text": "The Eye of Janthir watches over Deimos, and chooses. *[beat]* Twelve times, it chose Mocha. More than any other. *[pause]* Mocha did not ask to be chosen. But Mocha was ready."
+    },
+    {
+      "key": "Award:Caught in the Cyclone",
+      "text": "In the waters of the Twin Largos, a cyclone gathers. *[beat]* Most of the herd swims clear. Lyn swims in. Sixty-seven times. Toasty followed, forty-eight times. *[pause]* Some creatures are simply drawn to the storm."
+    },
+    {
+      "key": "Award:Not Today, Dhuum",
+      "text": "In Dhuum's halls, death is not a suggestion. It is the law. *[beat]* Fourteen times, Noot Noot fell… and fourteen times, Noot Noot got back up. *[pause]* Dhuum has filed a complaint."
+    },
+    {
+      "key": "Award:This Is Sparta",
+      "text": "On Sabetha's platform, the bombs arrive without warning. *[beat]* Most of the herd runs. Pornfessor kicks. Twenty-eight bombs, booted into the distance. Twice anyone else. *[pause]* This… is Sparta."
     },
     {
       "key": "HallOfFame",

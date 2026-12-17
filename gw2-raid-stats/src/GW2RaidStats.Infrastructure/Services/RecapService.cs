@@ -162,6 +162,7 @@ public class RecapService
                 x.pe.SquadGroup,
                 x.pe.ResurrectTime,
                 x.pe.DownDurationMs,
+                x.pe.DeathDurationMs,
                 x.e.BossName,
                 x.e.TriggerId,
                 x.e.IsCM,
@@ -328,6 +329,10 @@ public class RecapService
         var (funStatsAchievements, funStatAwards) = await GetFunStatsAchievementsAsync(year, includedAccounts, ct);
 
         // ----- 2026 story sections -----
+        // Kills where a player was busy with a job (pylon, kiting, tank…), from the mechanics they triggered
+        var jobTriggers = RecapStoryBuilder.JobRules.Select(r => r.TriggerId).ToHashSet();
+        var jobs = await GetJobsAsync(encounters.Where(e => jobTriggers.Contains(e.TriggerId)).Select(e => e.Id).ToList(), ct);
+
         var rows = playerEncounters
             .Select(pe => new RecapPlayerRow(
                 pe.AccountName, pe.EncounterId, pe.Profession, pe.Dps, pe.Damage, pe.Deaths, pe.Downs,
@@ -336,7 +341,13 @@ public class RecapService
                 pe.ResurrectTime,
                 // Logs imported with older Elite Insights versions stored this 1000× too big
                 // (see migration 039); a downed time longer than the fight is one of those
-                pe.DownDurationMs > pe.DurationMs ? pe.DownDurationMs / 1000 : pe.DownDurationMs))
+                pe.DownDurationMs > pe.DurationMs ? pe.DownDurationMs / 1000 : pe.DownDurationMs,
+                pe.TriggerId,
+                pe.IsCM,
+                pe.DurationMs,
+                // Same 1000× problem as downed time on older logs
+                pe.DeathDurationMs > pe.DurationMs ? pe.DeathDurationMs / 1000 : pe.DeathDurationMs,
+                jobs.GetValueOrDefault((pe.EncounterId, pe.PlayerId))))
             .ToList();
 
         var calendar = RecapStoryBuilder.BuildCalendar(encounters);
@@ -863,6 +874,32 @@ public class RecapService
         }
 
         return deaths;
+    }
+
+    /// <summary>
+    /// The job each player did in each fight (kill or wipe), if any (see <see cref="RecapStoryBuilder.JobRules"/>).
+    /// </summary>
+    private async Task<Dictionary<(Guid EncounterId, Guid PlayerId), string>> GetJobsAsync(
+        List<Guid> encounterIds, CancellationToken ct)
+    {
+        var rules = RecapStoryBuilder.JobRules;
+        var mechanics = rules.Select(r => r.Mechanic).Distinct().ToList();
+        var events = await _db.MechanicEvents
+            .Where(m => encounterIds.Contains(m.EncounterId) && m.PlayerId != null && mechanics.Contains(m.MechanicName))
+            .InnerJoin(_db.Encounters, (m, e) => m.EncounterId == e.Id,
+                (m, e) => new { m.EncounterId, PlayerId = m.PlayerId!.Value, m.MechanicName, e.TriggerId })
+            .ToListAsync(ct);
+
+        var jobs = new Dictionary<(Guid, Guid), string>();
+        foreach (var g in events.GroupBy(x => (x.EncounterId, x.PlayerId, x.TriggerId, x.MechanicName)))
+        {
+            var rule = rules.FirstOrDefault(r => r.TriggerId == g.Key.TriggerId && r.Mechanic == g.Key.MechanicName);
+            if (rule != null && g.Count() >= rule.MinCount)
+            {
+                jobs[(g.Key.EncounterId, g.Key.PlayerId)] = rule.Job;
+            }
+        }
+        return jobs;
     }
 
     private record ProgBoss(

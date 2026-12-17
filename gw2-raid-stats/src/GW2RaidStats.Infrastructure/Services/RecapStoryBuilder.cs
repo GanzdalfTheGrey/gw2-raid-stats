@@ -25,7 +25,18 @@ public record RecapPlayerRow(
     DateTimeOffset EncounterTime,
     int? SquadGroup = null,
     decimal ResurrectSeconds = 0,
-    long DownDurationMs = 0);
+    long DownDurationMs = 0,
+    int TriggerId = 0,
+    bool IsCM = false,
+    int DurationMs = 0,
+    long DeathDurationMs = 0,
+    string? Job = null);
+
+/// <summary>
+/// A mechanic that shows a player was doing a job in a fight rather than just dealing damage:
+/// <paramref name="MinCount"/> or more of <paramref name="Mechanic"/> on that boss.
+/// </summary>
+public record JobRule(int TriggerId, string Mechanic, int MinCount, string Job);
 
 /// <summary>
 /// Pure, in-memory calculations for the "year as a story" and awards sections of the
@@ -117,6 +128,15 @@ public static class RecapStoryBuilder
         var players = rows.GroupBy(r => r.AccountName).ToList();
         var regulars = players.Where(g => g.Count() >= minFights).ToList();
 
+        // Most awards leave HTCM out: it has its own chapter, and its long fights would swamp the
+        // weekly wing clears. Some also leave out kills where the player was on a job.
+        var raidRows = rows.Where(r => r.TriggerId != HtcmProgService.HtcmTriggerId).ToList();
+        var raidMin = Math.Max(15, raidRows.Select(r => r.EncounterId).Distinct().Count() / 10);
+        var raidPlayers = raidRows.GroupBy(r => r.AccountName).ToList();
+        var raidRegulars = raidPlayers.Where(g => g.Count() >= raidMin).ToList();
+        var offJobPlayers = raidRows.Where(r => r.Job == null).GroupBy(r => r.AccountName).ToList();
+        var offJobRegulars = offJobPlayers.Where(g => g.Count() >= raidMin).ToList();
+
         void Add(string title, string emoji, string flavor, bool positive,
             IEnumerable<(string Name, double Score, string Value)> ranked)
         {
@@ -138,18 +158,29 @@ public static class RecapStoryBuilder
                 return (g.Key, (double)nights, $"{nights} of {totalNights} raid nights");
             }));
 
-        // Lead Pumper: best average DPS on kills while playing pure DPS
-        var dpsKillsByPlayer = rows
-            .Where(r => r.Success && r.Role == PureDps)
-            .GroupBy(r => r.AccountName)
-            .Where(g => g.Count() >= minFights)
+        // Lead Pumper: who hits hardest compared with everyone else on the same boss. Pure-DPS
+        // kills only, leaving out HTCM (it has its own chapter) and kills where the player was on a
+        // job. DPS counts only the time they were up (not dead or downed), and each kill is
+        // compared with the guild's median on that boss, so the bosses someone played don't matter.
+        static double ActiveDps(RecapPlayerRow r) =>
+            r.Damage * 1000.0 / Math.Max(r.DurationMs - r.DeathDurationMs - r.DownDurationMs, r.DurationMs * 0.25);
+        var pumpKills = raidRows
+            .Where(r => r.Success && r.Role == PureDps && r.Job == null && r.DurationMs > 0)
             .ToList();
-        Add("Lead Pumper", "💥", "Highest average DPS on kills while playing DPS", true,
-            dpsKillsByPlayer.Select(g =>
-            {
-                var avg = g.Average(r => r.Dps);
-                return (g.Key, avg, $"{avg:N0} average DPS");
-            }));
+        var bossMedian = pumpKills
+            .GroupBy(r => (r.TriggerId, r.IsCM))
+            .Where(g => g.Count() >= 5)
+            .ToDictionary(g => g.Key, g => Median(g.Select(ActiveDps).ToList()));
+        Add("Lead Pumper", "💥", "Hit the hardest compared with everyone else on the same boss", true,
+            pumpKills
+                .Where(r => bossMedian.ContainsKey((r.TriggerId, r.IsCM)))
+                .GroupBy(r => r.AccountName)
+                .Where(g => g.Count() >= raidMin)
+                .Select(g =>
+                {
+                    var vsBoss = g.Average(r => ActiveDps(r) / bossMedian[(r.TriggerId, r.IsCM)]) - 1;
+                    return (g.Key, vsBoss, $"{vsBoss * 100:+0.0;-0.0}% vs the guild's usual DPS on each boss");
+                }));
 
         // Most Improved: DPS on kills, second half of the year vs the first half
         Add("Most Improved", "📈", "Biggest DPS gain from the first half of the year to the second", true,
@@ -166,25 +197,25 @@ public static class RecapStoryBuilder
                     return (g.Key, gain, $"+{gain:F0}% ({before:N0} → {after:N0} DPS)");
                 }));
 
-        // Guardian Angel: most time spent reviving
+        // Guardian Angel: most time spent reviving (no HTCM)
         Add("Guardian Angel", "😇", "Spent the most time picking people up off the floor", true,
-            players.Select(g =>
+            raidPlayers.Select(g =>
             {
                 var seconds = (double)g.Sum(r => r.ResurrectSeconds);
                 return (g.Key, seconds, $"{FormatDuration(seconds)} reviving");
             }));
 
-        // Floor Inspector: most time spent downed
+        // Floor Inspector: most time spent downed (no HTCM)
         Add("Floor Inspector", "🧎", "Spent the most time inspecting the floor of every raid wing", false,
-            players.Select(g =>
+            raidPlayers.Select(g =>
             {
                 var seconds = g.Sum(r => r.DownDurationMs) / 1000.0;
                 return (g.Key, seconds, $"{FormatDuration(seconds)} downed");
             }));
 
-        // Unkillable: fewest deaths per fight
+        // Unkillable: fewest deaths per fight (no HTCM)
         Add("Unkillable", "🪨", "Fewest deaths per fight", true,
-            regulars.Select(g =>
+            raidRegulars.Select(g =>
             {
                 var deaths = g.Sum(r => r.Deaths);
                 var fights = g.Count();
@@ -196,14 +227,19 @@ public static class RecapStoryBuilder
                 return (g.Key, score, value);
             }));
 
-        // Glass Cannon: among the top half of DPS players, took the most damage per fight
+        // Glass Cannon: among the top half of DPS players, took the most damage per fight (no HTCM)
+        var dpsKillsByPlayer = raidRows
+            .Where(r => r.Success && r.Role == PureDps)
+            .GroupBy(r => r.AccountName)
+            .Where(g => g.Count() >= raidMin)
+            .ToList();
         var topHalfDps = dpsKillsByPlayer
             .OrderByDescending(g => g.Average(r => r.Dps))
             .Take(Math.Max(1, (dpsKillsByPlayer.Count + 1) / 2))
             .Select(g => g.Key)
             .ToHashSet();
         Add("Glass Cannon", "🍷", "Hits like a truck, folds like a lawn chair", false,
-            regulars.Where(g => topHalfDps.Contains(g.Key)).Select(g =>
+            raidRegulars.Where(g => topHalfDps.Contains(g.Key)).Select(g =>
             {
                 var avg = g.Average(r => (double)r.DamageTaken);
                 return (g.Key, avg, $"{FormatLarge(avg)} damage taken per fight");
@@ -234,25 +270,35 @@ public static class RecapStoryBuilder
                 return (g.Key, pct, $"{pct:F0}% of fights on {fav.Key}");
             }));
 
-        // Cleanse Machine: most condition cleanses
-        Add("Cleanse Machine", "🧼", "Scrubbed away the most conditions", true,
+        // Jack of All Trades: the most kills spent on a job (pylon, kiting, tank, cannons…)
+        Add("Jack of All Trades", "🧰", "Pylon, kiter, tank, cannons: whatever the squad needed, they did it", true,
             players.Select(g =>
             {
-                var cleanses = g.Sum(r => r.CondiCleanse);
-                return (g.Key, (double)cleanses, $"{cleanses:N0} conditions cleansed");
+                var onJob = g.Where(r => r.Success && r.Job != null).ToList();
+                var kinds = onJob.Select(r => r.Job).Distinct().Count();
+                return (g.Key, onJob.Count + kinds / 100.0,
+                    $"{onJob.Count} fights on a job, {kinds} different {(kinds == 1 ? "job" : "jobs")}");
             }));
 
-        // Boon Thief: most boon strips
+        // Cleanse Machine: most condition cleanses per fight (no HTCM)
+        Add("Cleanse Machine", "🧼", "Scrubbed away the most conditions", true,
+            raidRegulars.Select(g =>
+            {
+                var perFight = g.Average(r => (double)r.CondiCleanse);
+                return (g.Key, perFight, $"{perFight:N1} conditions cleansed per fight");
+            }));
+
+        // Boon Thief: most boon strips (no HTCM)
         Add("Boon Thief", "🦝", "Stole the most boons from bosses", true,
-            players.Select(g =>
+            raidPlayers.Select(g =>
             {
                 var strips = g.Sum(r => r.BoonStrips);
                 return (g.Key, (double)strips, $"{strips:N0} boons stripped");
             }));
 
-        // Breakbar Bully: most breakbar damage
+        // Breakbar Bully: most breakbar damage (no HTCM, not while on a job)
         Add("Breakbar Bully", "🔨", "Smashed the most defiance bars", true,
-            players.Select(g =>
+            offJobPlayers.Select(g =>
             {
                 var cc = g.Sum(r => r.BreakbarDamage);
                 return (g.Key, (double)cc, $"{FormatLarge((double)cc)} breakbar damage");
@@ -266,12 +312,12 @@ public static class RecapStoryBuilder
                 return (g.Key, (double)healing, $"{FormatLarge(healing)} healing");
             }));
 
-        // Social Distancer: furthest average distance from the squad
+        // Social Distancer: furthest average distance from the squad (no HTCM, not while on a job)
         Add("Social Distancer", "📏", "Respected everyone's personal space. Too much.", false,
-            regulars.Select(g =>
+            offJobRegulars.Select(g =>
             {
                 var withDistance = g.Where(r => r.StackDistance.HasValue).ToList();
-                if (withDistance.Count < minFights) return (g.Key, 0.0, "");
+                if (withDistance.Count < raidMin) return (g.Key, 0.0, "");
                 var avg = withDistance.Average(r => (double)r.StackDistance!.Value);
                 return (g.Key, avg, $"{avg:N0} units from the stack on average");
             }));
@@ -325,6 +371,28 @@ public static class RecapStoryBuilder
             Pair(top[0].Key), $"{top[0].Value:N0} fights together",
             top.Count > 1 ? Pair(top[1].Key) : null,
             top.Count > 1 ? $"{top[1].Value:N0} fights together" : null);
+    }
+
+    /// <summary>Mechanics that show a player was doing a job (non-HTCM bosses).</summary>
+    public static readonly IReadOnlyList<JobRule> JobRules =
+    [
+        new(22000, "Orb caught", 3, "pylon"),           // Qadim the Peerless
+        new(19450, "Mess Fix", 3, "messenger kiter"),   // Dhuum
+        new(27124, "Fixated", 1, "tank"),               // Guardian's Glade
+        new(19767, "Immob.Golem", 1, "golem"),          // Soulless Horror
+        new(15375, "Launched", 1, "cannons"),           // Sabetha
+        new(17172, "Dispel (SAK)", 1, "dispeller"),     // Mursaat Overseer
+        new(16123, "Slub", 1, "mushroom"),              // Slothasor
+        new(43974, "Shield.Cst", 1, "shield"),          // Conjured Amalgamate
+        new(15429, "Orb Debuff", 1, "orbs"),            // Gorseval
+        new(16115, "Refl.Shards", 1, "reflector"),      // Matthias
+    ];
+
+    private static double Median(List<double> values)
+    {
+        values.Sort();
+        var mid = values.Count / 2;
+        return values.Count % 2 == 1 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
     }
 
     // ----- Toots -----

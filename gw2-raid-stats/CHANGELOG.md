@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **The Journey:** every boss you killed for the first time ever, the kill that took the most wipes, your nemesis and your longest fight.
   - **Into the Void:** a whole chapter on HTCM prog. See every milestone you reached and when, your best pull night by night, the most dedicated raiders, what actually killed you most, and the void's menu: how many times Primordus was fed, deaths to the bees and more.
   - **📯 TOOT TOOT 📯:** every record toot of the year, split into DPS, Boon DPS and Healer DPS, and who tooted the most.
-  - **The Awards:** an awards ceremony with categories like Ride or Die, Lead Pumper, Most Improved, Floor Inspector, Glass Cannon, Night Owl, Best Duo and more, plus a Hall of Fame (and Shame). Best Duo goes to the squad's favourite quickness and alacrity pair.
+  - **The Awards:** an awards ceremony with categories like Ride or Die, Lead Pumper, Jack of All Trades, Most Improved, Floor Inspector, Glass Cannon, Night Owl, Best Duo and more, plus a Hall of Fame (and Shame). Best Duo goes to the squad's favourite quickness and alacrity pair. Most awards are judged on the regular raid bosses only (HTCM has its own chapter), and Lead Pumper compares everyone with the squad's usual DPS on each boss, leaving out fights where you were busy on a mechanic job like pylon or kiting.
   - A final summary card that's made to be screenshotted.
   - Tap the left or right side of the recap to go back or forward.
   - A Fullscreen button (or press F) shows only the recap, for screen sharing.

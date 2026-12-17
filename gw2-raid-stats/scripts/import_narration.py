@@ -10,6 +10,10 @@ Subtitles are timed from the audio itself: each line is split into phrases (sent
 ones at commas), the pauses in the recording are found, and each phrase starts where the voice
 resumes after the pause that best matches it.
 
+Either a full set (one WAV per line of the script) or just the re-recordings: one WAV per
+line of scripts/recap_<year>_narration_tts_todo.txt, i.e. the lines with no clip yet. Those are
+added alongside the existing clips and cues.
+
 Usage: python3 scripts/import_narration.py <wav folder> [year]
 Needs macOS (afconvert).
 """
@@ -141,12 +145,19 @@ def align(phrases, gaps, duration):
 
 
 wavs = sorted(f for f in os.listdir(wav_dir) if re.fullmatch(r"slide_\d+\.wav", f))
-if len(wavs) != len(lines):
-    raise SystemExit(f"{len(wavs)} WAVs in {wav_dir} but the script has {len(lines)} lines")
+todo = [l for l in lines if not os.path.exists(os.path.join(out_dir, clip_name(l["key"])))]
+cues_path = os.path.join(out_dir, "cues.json")
+partial = len(wavs) != len(lines)
+if partial and len(wavs) != len(todo):
+    raise SystemExit(f"{len(wavs)} WAVs in {wav_dir}, but the script has {len(lines)} lines "
+                     f"and {len(todo)} still need recording")
+if partial:
+    print(f"Importing {len(todo)} re-recorded lines (slide_01 = first line of the todo list)\n")
 
 os.makedirs(out_dir, exist_ok=True)
-cues, warnings = {}, []
-for i, line in enumerate(lines, 1):
+cues = json.load(open(cues_path, encoding="utf-8")) if partial and os.path.exists(cues_path) else {}
+warnings = []
+for i, line in enumerate(todo if partial else lines, 1):
     wav = os.path.join(wav_dir, f"slide_{i:02}.wav")
     if not os.path.exists(wav):
         raise SystemExit(f"missing {wav}")
@@ -173,8 +184,10 @@ for f in os.listdir(out_dir):
     if f.endswith(".m4a") and f not in keep:
         os.remove(os.path.join(out_dir, f))
 
-with open(os.path.join(out_dir, "cues.json"), "w", encoding="utf-8") as f:
+# Drop cues for lines that no longer exist, and keep them in script order
+cues = {l["key"]: cues[l["key"]] for l in lines if l["key"] in cues}
+with open(cues_path, "w", encoding="utf-8") as f:
     json.dump(cues, f, ensure_ascii=False, indent=1)
-print(f"\n{len(lines)} clips imported for {year}" + (f"; {len(warnings)} to check:" if warnings else "."))
+print(f"\n{len(todo) if partial else len(lines)} clips imported for {year}" + (f"; {len(warnings)} to check:" if warnings else "."))
 for w in warnings:
     print("  " + w)

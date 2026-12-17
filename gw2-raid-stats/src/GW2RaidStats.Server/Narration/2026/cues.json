@@ -462,18 +462,18 @@
  "Award:Lead Pumper": [
   {
    "t": 0.0,
-   "text": "Twenty thousand, one hundred and thirty-one damage per second, on average, on every kill."
+   "text": "Measured against the rest of the herd, boss by boss, one hunter strikes hardest."
   },
   {
-   "t": 7.01,
-   "text": "Ganz: the apex hunter of the herd."
+   "t": 6.71,
+   "text": "Ganz: eleven point four percent above the herd's usual."
   },
   {
-   "t": 10.37,
-   "text": "Eve came close, at nineteen thousand six hundred."
+   "t": 11.31,
+   "text": "Mocha came close, at nine point four."
   },
   {
-   "t": 14.29,
+   "t": 14.69,
    "text": "In nature… close is not first."
   }
  ],
@@ -501,20 +501,20 @@
    "text": "When a member of the herd falls, most move on."
   },
   {
-   "t": 4.05,
-   "text": "Thomin stays."
+   "t": 4.35,
+   "text": "Ganz stays."
   },
   {
-   "t": 5.83,
-   "text": "Thirty-four minutes this year, spent reviving the fallen."
+   "t": 5.87,
+   "text": "Twenty-three minutes this year, spent reviving the fallen."
   },
   {
-   "t": 10.09,
-   "text": "Toasty gave thirty-two."
+   "t": 10.25,
+   "text": "Thomin, just behind, gave twenty-two."
   },
   {
-   "t": 12.25,
-   "text": "Toasty also needed most of them."
+   "t": 14.43,
+   "text": "Between them… very few were left behind."
   }
  ],
  "Award:Floor Inspector": [
@@ -523,51 +523,59 @@
    "text": "And here, a rare sight."
   },
   {
-   "t": 2.05,
+   "t": 2.93,
    "text": "Toasty, in their natural resting position."
   },
   {
-   "t": 5.45,
-   "text": "One point seven hours this year, spent on the ground."
+   "t": 5.35,
+   "text": "Forty-three minutes this year, spent on the ground."
   },
   {
-   "t": 9.57,
+   "t": 9.23,
+   "text": "Noot Noot was found nearby, at thirty-seven."
+  },
+  {
+   "t": 13.11,
    "text": "Scientists first believed Toasty was falling."
   },
   {
-   "t": 12.87,
+   "t": 16.49,
    "text": "We now understand… Toasty was studying the terrain."
   }
  ],
  "Award:Unkillable": [
   {
    "t": 0.0,
-   "text": "One death for every one point six fights."
+   "text": "One death for every two point four fights."
   },
   {
-   "t": 3.19,
+   "t": 3.15,
    "text": "In a herd that died ten thousand times… Ent survived."
   },
   {
-   "t": 7.93,
-   "text": "Ganz came painfully close, at one every one point five."
+   "t": 7.77,
+   "text": "Toasty came painfully close, at one every two point three."
   },
   {
-   "t": 12.63,
-   "text": "A survivor, in a family of fainters."
+   "t": 12.51,
+   "text": "Remarkable, for a creature so often found on the floor."
   }
  ],
  "Award:Glass Cannon": [
   {
    "t": 0.0,
-   "text": "A hundred and thirteen thousand damage taken, every fight."
+   "text": "Nearly a hundred and fifty thousand damage taken, every fight."
   },
   {
-   "t": 4.65,
-   "text": "Ganz strikes hard… and is struck harder."
+   "t": 5.15,
+   "text": "Mocha strikes hard… and is struck harder."
   },
   {
-   "t": 8.39,
+   "t": 8.75,
+   "text": "Rikka, barely behind, at a hundred and forty-seven thousand."
+  },
+  {
+   "t": 14.17,
    "text": "Nature always keeps its balance."
   }
  ],
@@ -599,55 +607,105 @@
    "text": "Eve has found a niche… and will not be leaving it."
   }
  ],
+ "Award:Jack of All Trades": [
+  {
+   "t": 0.0,
+   "text": "Pylon."
+  },
+  {
+   "t": 1.13,
+   "text": "Messenger kiter."
+  },
+  {
+   "t": 2.81,
+   "text": "Tank."
+  },
+  {
+   "t": 3.73,
+   "text": "Cannons."
+  },
+  {
+   "t": 5.73,
+   "text": "Golem, mushrooms, shields and orbs."
+  },
+  {
+   "t": 8.17,
+   "text": "Sixty-one times this year, Thomin took the job no one else wanted… all ten of them."
+  },
+  {
+   "t": 15.01,
+   "text": "The herd survives, because someone carries the shield."
+  }
+ ],
  "Award:Cleanse Machine": [
   {
    "t": 0.0,
-   "text": "Sixteen thousand, six hundred and seven conditions, groomed away."
+   "text": "Fourteen conditions, groomed away, in every single fight."
   },
   {
-   "t": 5.97,
-   "text": "Ent: the cleanest creature in Tyria."
+   "t": 4.73,
+   "text": "Steve: the cleanest creature in Tyria."
   },
   {
-   "t": 9.51,
-   "text": "Pornfessor, a close second, at fifteen thousand seven hundred."
+   "t": 8.25,
+   "text": "Ent, a close second, at nearly thirteen."
+  },
+  {
+   "t": 12.15,
+   "text": "Where Steve passes… nothing festers."
   }
  ],
  "Award:Boon Thief": [
   {
    "t": 0.0,
-   "text": "Twelve thousand and thirty-eight boons, stolen straight from the enemy."
+   "text": "One thousand, three hundred and nine boons, stolen straight from the enemy."
   },
   {
    "t": 5.55,
-   "text": "Toasty takes."
+   "text": "Rikka takes."
   },
   {
-   "t": 7.13,
-   "text": "It is simply in Toasty's nature."
+   "t": 7.11,
+   "text": "Toasty, the next most light-fingered, took a thousand and thirty-eight."
+  },
+  {
+   "t": 12.99,
+   "text": "It is simply in Rikka's nature."
   }
  ],
  "Award:Breakbar Bully": [
   {
    "t": 0.0,
-   "text": "One point nine million breakbar damage."
+   "text": "Four hundred and forty-three thousand breakbar damage."
   },
   {
-   "t": 3.43,
-   "text": "When a beast raises its defences, it is Ent who tears them down."
+   "t": 4.31,
+   "text": "When a beast raises its defences, it is Thomin who tears them down."
+  },
+  {
+   "t": 9.85,
+   "text": "Ent, a whisker behind, at four hundred and thirty-nine thousand."
+  },
+  {
+   "t": 15.29,
+   "text": "The beasts did not enjoy it."
   }
  ],
  "Award:Social Distancer": [
   {
    "t": 0.0,
-   "text": "Four hundred and thirty-nine units from the herd, on average."
+   "text": "Four hundred and fifty-eight units from the herd, on average."
   },
   {
-   "t": 5.03,
-   "text": "Steve, at four hundred and thirty-eight."
+   "t": 4.87,
+   "text": "Toasty."
   },
   {
-   "t": 8.71,
+   "t": 5.89,
+   "text": "And Thomin, at four hundred and fifty-three."
+  },
+  {
+   "t": 10.17,
    "text": "Two solitary creatures… who have clearly agreed to be alone together."
   }
  ],
@@ -727,16 +785,6 @@
    "text": "Steve… receives."
   }
  ],
- "Award:Made Eye Contact": [
-  {
-   "t": 0.0,
-   "text": "The herd was warned: do not look at the eye."
-  },
-  {
-   "t": 3.57,
-   "text": "Twenty-one times… Toasty looked at the eye."
-  }
- ],
  "Award:Pinned Down": [
   {
    "t": 0.0,
@@ -749,44 +797,6 @@
   {
    "t": 8.37,
    "text": "Qadim, it seems, has a type."
-  }
- ],
- "Award:Dragon's Breath": [
-  {
-   "t": 0.0,
-   "text": "Thirty-three times, the wyvern's fire found Ent."
-  },
-  {
-   "t": 3.93,
-   "text": "Even the hardiest creatures… get a little singed."
-  }
- ],
- "Award:Pied Piper": [
-  {
-   "t": 0.0,
-   "text": "Two hundred and ninety-five times, Dhuum's messengers locked onto Thomin… and followed,"
-  },
-  {
-   "t": 6.29,
-   "text": "wherever Thomin led."
-  },
-  {
-   "t": 8.33,
-   "text": "A migration… of one."
-  }
- ],
- "Award:Sword in the Stone": [
-  {
-   "t": 0.0,
-   "text": "Eighty-two great swings of the conjured greatsword."
-  },
-  {
-   "t": 3.31,
-   "text": "On the Conjured Amalgamate, one member of the herd took up the blade, again and again."
-  },
-  {
-   "t": 10.21,
-   "text": "Arise, Sir Thomin."
   }
  ],
  "Award:Certified Pylon": [
@@ -835,16 +845,20 @@
    "text": "Only the shimmer of a portal… and then the herd, already there."
   },
   {
-   "t": 8.53,
+   "t": 8.49,
    "text": "How many portals did Rikka open this year?"
   },
   {
-   "t": 12.33,
-   "text": "We tried to count."
+   "t": 12.09,
+   "text": "We counted."
   },
   {
-   "t": 14.15,
-   "text": "The number does not exist."
+   "t": 13.37,
+   "text": "Two thousand, seven hundred and twenty-nine."
+  },
+  {
+   "t": 17.59,
+   "text": "The herd has forgotten how to walk."
   }
  ],
  "Award:Monkey Diff": [
@@ -987,6 +1001,76 @@
   {
    "t": 11.83,
    "text": "But Mocha was ready."
+  }
+ ],
+ "Award:Caught in the Cyclone": [
+  {
+   "t": 0.0,
+   "text": "In the waters of the Twin Largos, a cyclone gathers."
+  },
+  {
+   "t": 4.15,
+   "text": "Most of the herd swims clear."
+  },
+  {
+   "t": 6.89,
+   "text": "Lyn swims in."
+  },
+  {
+   "t": 8.69,
+   "text": "Sixty-seven times."
+  },
+  {
+   "t": 10.85,
+   "text": "Toasty followed, forty-eight times."
+  },
+  {
+   "t": 14.15,
+   "text": "Some creatures are simply drawn to the storm."
+  }
+ ],
+ "Award:Not Today, Dhuum": [
+  {
+   "t": 0.0,
+   "text": "In Dhuum's halls, death is not a suggestion."
+  },
+  {
+   "t": 3.71,
+   "text": "It is the law."
+  },
+  {
+   "t": 5.21,
+   "text": "Fourteen times, Noot Noot fell… and fourteen times, Noot Noot got back up."
+  },
+  {
+   "t": 11.83,
+   "text": "Dhuum has filed a complaint."
+  }
+ ],
+ "Award:This Is Sparta": [
+  {
+   "t": 0.0,
+   "text": "On Sabetha's platform, the bombs arrive without warning."
+  },
+  {
+   "t": 4.81,
+   "text": "Most of the herd runs."
+  },
+  {
+   "t": 7.07,
+   "text": "Pornfessor kicks."
+  },
+  {
+   "t": 8.81,
+   "text": "Twenty-eight bombs, booted into the distance."
+  },
+  {
+   "t": 12.55,
+   "text": "Twice anyone else."
+  },
+  {
+   "t": 14.57,
+   "text": "This… is Sparta."
   }
  ],
  "HallOfFame": [
