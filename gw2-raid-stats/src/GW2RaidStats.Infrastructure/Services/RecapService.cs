@@ -573,7 +573,19 @@ public class RecapService
             ChapterSubtitle: "Harvest Temple CM: the prog",
             Theme: "void",
             KillLine: "Soo-Won is down. The void is quiet.",
-            ShameLead: "The void's favourite ways to kill you"),
+            ShameLead: "The void's favourite ways to kill you",
+            DeathTallyLead: "On the void's menu",
+            DeathTally:
+            [
+                new("🦖", "Fed to Primordus", ["Primordus Jaws"]),
+                new("🐝", "Stung by the bees", ["Heart Bees"]),
+                new("🌀", "Lost in a void pool", ["Void Pool", "Soo-Won Void Pool", "Kralkatorrik Void Pool"]),
+                new("🐍", "Mordremoth's shockwave", ["Mordremoth Shockwave"]),
+                new("🌊", "Swept away by Soo-Won", ["Soo-Won Tsunami"]),
+                new("😱", "Zhaitan's scream", ["Zhaitan Scream"]),
+                new("❄️", "Jormag's breath", ["Jormag Breath"]),
+                new("🟢", "Drowned in goop", ["Heart Goop"]),
+            ]),
     };
 
     private const int DecimaNmTriggerId = 26774;
@@ -717,8 +729,26 @@ public class RecapService
             .ToList();
 
         // Hall of shame: what actually killed the squad most, and who died to it most
-        var mechanicShame = await GetDeathCausesAsync(pullIds, includedAccounts, ct);
+        var deaths = await GetDeathsAsync(pullIds, includedAccounts, ct);
+        var mechanicShame = deaths
+            .GroupBy(d => d.Cause)
+            .Select(g => ToTally(g.Key, g.ToList()))
+            .OrderByDescending(m => m.SquadTotal)
+            .Take(3)
+            .ToList();
         var shameIsDeaths = mechanicShame.Count > 0;
+
+        // The boss's own menu: deaths to its signature mechanics (HTCM: fed to Primordus, bees…)
+        var deathTally = (boss.DeathTally ?? [])
+            .Select(t =>
+            {
+                var causes = t.Causes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var matching = deaths.Where(d => causes.Contains(d.Cause)).ToList();
+                var top = matching.GroupBy(d => d.AccountName).OrderByDescending(p => p.Count()).FirstOrDefault();
+                return new ProgDeathTally(t.Emoji, t.Label, matching.Count, top?.Key, top?.Count() ?? 0);
+            })
+            .Where(t => t.Deaths > 0)
+            .ToList();
 
         // Fallback when no death can be tied to a hit: the most common mechanic failures.
         // HTCM uses the curated tracked list; other bosses use every boss mechanic.
@@ -772,19 +802,27 @@ public class RecapService
             ChartGuides: isHtcm ? HtcmGuides : DecimaGuides,
             TopAttendees: topAttendees,
             MechanicShame: mechanicShame,
-            ShameIsDeaths: shameIsDeaths);
+            ShameIsDeaths: shameIsDeaths,
+            DeathTally: deathTally,
+            DeathTallyLead: boss.DeathTallyLead);
+    }
+
+    private static ProgMechanicShame ToTally(string cause, List<(string Cause, string AccountName)> deaths)
+    {
+        var top = deaths.GroupBy(d => d.AccountName).OrderByDescending(p => p.Count()).First();
+        return new ProgMechanicShame(cause, deaths.Count, top.Key, top.Count());
     }
 
     /// <summary>How long before going down a boss hit still counts as the cause of death.</summary>
     private const int DeathCauseWindowMs = 2000;
 
     /// <summary>
-    /// The top 3 causes of death across the pulls, with who died to each the most. A death is
-    /// blamed on the last boss hit ("*.H" mechanic) the player took within
-    /// <see cref="DeathCauseWindowMs"/> before going down (or dying outright). Deaths with no
-    /// such hit — mostly /gg at the end of a wipe — aren't counted.
+    /// Every death across the pulls with its cause. A death is blamed on the last boss hit
+    /// ("*.H" mechanic, by full name) the player took within <see cref="DeathCauseWindowMs"/>
+    /// before going down (or dying outright). Deaths with no such hit — mostly /gg at the end
+    /// of a wipe — aren't included.
     /// </summary>
-    private async Task<List<ProgMechanicShame>> GetDeathCausesAsync(
+    private async Task<List<(string Cause, string AccountName)>> GetDeathsAsync(
         List<Guid> pullIds, HashSet<string> includedAccounts, CancellationToken ct)
     {
         var events = (await _db.MechanicEvents
@@ -824,16 +862,7 @@ public class RecapService
             }
         }
 
-        return deaths
-            .GroupBy(d => d.Cause)
-            .Select(g =>
-            {
-                var top = g.GroupBy(d => d.AccountName).OrderByDescending(p => p.Count()).First();
-                return new ProgMechanicShame(g.Key, g.Count(), top.Key, top.Count());
-            })
-            .OrderByDescending(m => m.SquadTotal)
-            .Take(3)
-            .ToList();
+        return deaths;
     }
 
     private record ProgBoss(
@@ -843,7 +872,12 @@ public class RecapService
         string ChapterSubtitle,
         string Theme,
         string KillLine,
-        string ShameLead);
+        string ShameLead,
+        string? DeathTallyLead = null,
+        IReadOnlyList<DeathTallyEntry>? DeathTally = null);
+
+    /// <summary>A themed death count: deaths whose cause is any of <paramref name="Causes"/> (EI full names).</summary>
+    private record DeathTallyEntry(string Emoji, string Label, string[] Causes);
 
     /// <summary>
     /// Years with a recap available to everyone: completed years, plus the current year

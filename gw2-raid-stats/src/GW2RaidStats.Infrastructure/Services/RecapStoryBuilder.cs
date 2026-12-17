@@ -484,7 +484,12 @@ public record ProgYearRecap(
     List<ProgChartGuide> ChartGuides,
     List<ProgAttendee> TopAttendees,
     List<ProgMechanicShame> MechanicShame,
-    bool ShameIsDeaths = false);
+    bool ShameIsDeaths = false,
+    List<ProgDeathTally>? DeathTally = null,
+    string? DeathTallyLead = null);
+
+/// <summary>A themed death count on the progression boss, with who died to it most.</summary>
+public record ProgDeathTally(string Emoji, string Label, int Deaths, string? TopVictim, int TopVictimCount);
 
 public record ProgMilestone(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
 

@@ -347,6 +347,25 @@ else
             </div>
         </text>,
 
+        SlideKind.ProgTally => @<text>
+            <div class="lead">@(_recap!.Prog!.DeathTallyLead ?? "On the menu")</div>
+            <div class="tally-grid">
+                @{ var t = 0; }
+                @foreach (var d in _recap.Prog.DeathTally!)
+                {
+                    <div class="tally-card" style="animation-delay: @(0.2 + t++ * 0.15)s">
+                        <div class="tally-emoji">@d.Emoji</div>
+                        <div class="tally-count" data-count="@d.Deaths" data-delay="@(300 + t * 150)"></div>
+                        <div class="tally-label">@d.Label</div>
+                        @if (d.TopVictim != null)
+                        {
+                            <div class="shame-who">most often <strong>@d.TopVictim</strong> (@d.TopVictimCount)</div>
+                        }
+                    </div>
+                }
+            </div>
+        </text>,
+
         SlideKind.Classes => @<text>
             <div class="lead">The squad's favourite toys</div>
             <div class="two-col">
@@ -1047,7 +1066,7 @@ else
         Intro, Chapter,
         Encounters, Hours, Calendar, BiggestNight, VsLastYear,
         FirstEvers, HardestWon, MostKilled, Nemesis, MostAttempted, LongestFight,
-        ProgOverview, ProgJourney, ProgNights, ProgBest, ProgCrew, ProgShame,
+        ProgOverview, ProgJourney, ProgNights, ProgBest, ProgCrew, ProgShame, ProgTally,
         Classes, TopDps, Toots, Damage, Breakbar, DamageTaken, Deaths,
         Award, HallOfFame, Finale
     }
@@ -1120,6 +1139,7 @@ else
                 Confetti: r.Prog.Killed ? new(260, 900, v == "void" ? VoidConfetti : StormConfetti) : null));
             if (r.Prog.TopAttendees.Count > 0) prog.Add(new(SlideKind.ProgCrew, v, name));
             if (r.Prog.MechanicShame.Count > 0) prog.Add(new(SlideKind.ProgShame, v, name));
+            if (r.Prog.DeathTally?.Count > 0) prog.Add(new(SlideKind.ProgTally, v, name));
             Chapter(v, name, r.Prog.ChapterSubtitle, prog);
         }
 
@@ -1257,7 +1277,11 @@ else
         List<ProgChartGuideDto> ChartGuides,
         List<ProgAttendeeDto> TopAttendees,
         List<ProgMechanicShameDto> MechanicShame,
-        bool ShameIsDeaths = false);
+        bool ShameIsDeaths = false,
+        List<ProgDeathTallyDto>? DeathTally = null,
+        string? DeathTallyLead = null);
+
+    public record ProgDeathTallyDto(string Emoji, string Label, int Deaths, string? TopVictim, int TopVictimCount);
     public record ProgMilestoneDto(string Name, DateTime Date, int PullNumber, bool IsFirstEver);
     public record ProgNightBestDto(DateTime Date, int Pulls, double ProgressPct, string Label);
     public record ProgChartGuideDto(string Label, double ProgressPct);

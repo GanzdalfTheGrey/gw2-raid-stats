@@ -5,119 +5,123 @@
   "lines": [
     {
       "key": "Intro",
-      "text": "Long before the logs were written… before the toots, and the timers… there was the squad. Bound by voice chat, and poor decisions. *[pause]* This is their saga. *[beat]* The year… was 2026."
+      "text": "Before the toots… before the timers… there was the squad. *[pause]* This is their saga. The year: 2026."
     },
     {
       "key": "Chapter:grind",
-      "text": "Every Monday and Tuesday, as the sun set over Tyria, the herd gathered. Not for food. Not for shelter. *[beat]* For loot."
+      "text": "Every Monday and Tuesday, the herd gathered. *[beat]* For loot."
     },
     {
       "key": "Encounters",
-      "text": "One thousand, six hundred and fourteen times, they charged into battle. Four hundred and forty-four times, they returned victorious. *[pause]* The other one thousand, one hundred and seventy… we do not speak of. A success rate of twenty-seven percent. *[beat]* In the wild, this is known as \"learning\"."
+      "text": "One thousand, six hundred and fourteen pulls. Four hundred and forty-four kills. *[beat]* The rest, we call \"learning\"."
     },
     {
       "key": "Hours",
-      "text": "One hundred and six hours of combat, across eighty-nine raid nights. Four full days of their lives, given freely to the bosses. Lesser creatures would have rested. Touched grass. *[beat]* The squad does not know grass."
+      "text": "One hundred and six hours, across eighty-nine nights. *[beat]* The squad does not know grass."
     },
     {
       "key": "Calendar",
-      "text": "Here, the migration pattern of the squad. Each square… a night of courage. Each gap… a night someone said \"I can't make it, sorry.\""
+      "text": "The migration pattern of the squad. Each square… a night of courage."
     },
     {
       "key": "BiggestNight",
-      "text": "The twenty-first of September. Nine warriors. Sixteen kills in under two hours. *[pause]* The elders still speak of that night, in hushed tones, around the waypoint."
+      "text": "September twenty-first. Sixteen kills in under two hours. *[beat]* The elders still speak of it."
     },
     {
       "key": "VsLastYear",
-      "text": "In 2025, the squad pulled one thousand, two hundred and eighty-one times. This year: one thousand, six hundred and fourteen. They raided twenty-eight more hours… *[beat]* and died more than twice as often. Ten thousand, one hundred and forty-five deaths, up from four thousand, five hundred and eighty-one. *[pause]* Growth… comes in many forms."
+      "text": "More pulls than last year. More hours. *[beat]* And more than twice the deaths. Growth comes in many forms."
     },
     {
       "key": "Chapter:story",
-      "text": "Every legend needs its trials. Its firsts. Its grudges."
+      "text": "Every legend needs its trials."
     },
     {
       "key": "FirstEvers",
-      "text": "This year, the squad conquered eight foes no member of the guild had ever slain. Fraenir of Jormag. The Whisper. Boneskinner. The Old Lion's Court, and more. *[pause]* Each one now sleeps, forever, in the logs."
+      "text": "Eight foes, slain for the first time ever. *[beat]* Each now sleeps, forever, in the logs."
     },
     {
       "key": "HardestWon",
-      "text": "But one victory was not given. It was taken. *[beat]* Guardian's Glade. Sixty wipes the squad endured before the beast finally fell, on the twenty-fourth of February. Sixty. *[pause]* They remember every one."
+      "text": "Guardian's Glade. Sixty wipes before it fell. *[beat]* They remember every one."
     },
     {
       "key": "MostKilled",
-      "text": "Sabetha the Saboteur fell twenty-two times this year. Twenty-two. *[beat]* At this point, it is less a battle… and more a tradition."
+      "text": "Sabetha fell twenty-two times. *[beat]* At this point, it is a tradition."
     },
     {
       "key": "Nemesis",
-      "text": "And then… there is the nemesis. Harvest Temple. Seven hundred and ninety-six wipes. *[long pause]* We will return to this."
+      "text": "And then… the nemesis. Harvest Temple. *[pause]* We will return to this."
     },
     {
       "key": "MostAttempted",
-      "text": "The squad's most visited battlegrounds. Harvest Temple, seven hundred and ninety-six attempts, zero clears. Guardian's Glade, a hundred and sixty-six attempts, eight clears. *[beat]* The squad is nothing if not persistent."
+      "text": "Their most visited battlegrounds. *[beat]* The squad is nothing if not persistent."
     },
     {
       "key": "LongestFight",
-      "text": "Twelve minutes and seventeen seconds. The longest battle of the year, deep inside Harvest Temple. *[pause]* It did not end well."
+      "text": "Twelve minutes, seventeen seconds. The longest fight of the year. *[beat]* It did not end well."
     },
     {
       "key": "Chapter:void",
-      "text": "And then they found it. A temple, ancient and cruel, where the Elder Dragons themselves had fallen. *[long pause]* Seven hundred and ninety-six times, the squad entered. *[beat]* Seven hundred and ninety-six times… the temple said no."
+      "text": "A temple where Elder Dragons fell. *[pause]* Seven hundred and ninety-six times, the squad entered. *[beat]* Seven hundred and ninety-six times… the temple said no."
     },
     {
       "key": "ProgOverview",
-      "text": "Forty-three nights. Fifty-nine hours. Every one of them spent in the void. *[pause]* Scientists have a phrase for this behaviour. *[beat]* \"One more pull.\""
+      "text": "Forty-three nights. Fifty-nine hours. *[beat]* One more pull."
     },
     {
       "key": "ProgJourney",
-      "text": "On the very first night, January twelfth, the squad tore through Jormag, Primordus and Kralkatorrik, and reached Zhaitan by pull seventeen. *[beat]* Confidence was high. *[pause]* It took until May, and pull two hundred and seventy-five, to look Soo-Won in the eye. And it was not until the twenty-fourth of November, pull seven hundred and twelve, that they reached Soo-Won's final phase."
+      "text": "Zhaitan, on the very first night. Soo-Won, by May. *[beat]* The final phase… at last, in November."
     },
     {
       "key": "ProgNights",
-      "text": "Here, the squad's best pull, night by night. Watch closely. *[pause]* That line, rising ever so slowly, over eleven months… is hope."
+      "text": "Their best pull, night by night. *[beat]* That slow, rising line… is hope."
     },
     {
       "key": "ProgBest",
-      "text": "The twenty-fourth of November. Soo-Won, final phase. Eight point seven percent of the dragon's life remained. *[long pause]* So close. The void felt it too."
+      "text": "November twenty-fourth. Soo-Won's final phase. Eight point seven percent remained. *[long pause]* So close."
     },
     {
       "key": "ProgCrew",
-      "text": "These are the void-walkers who never gave up. Lyn and Toasty: all forty-three nights, all seven hundred and ninety-six pulls. Ent, Thomin and Noot Noot, barely a night behind. *[beat]* Whatever the void is, they have made it their home."
+      "text": "Lyn and Toasty never missed a night. *[beat]* Whatever the void is, they have made it home."
     },
     {
       "key": "ProgShame",
-      "text": "The void is no ordinary predator. It feeds slowly… and it has favourites. Magic Discharge claimed three hundred and ninety-nine of the fallen, Ent most often of all. The spread circles took two hundred and fifty-five, and the jaws of Primordus, a hundred and fifty-eight. *[pause]* Toasty led the way in both. Some say the void simply enjoys the taste."
+      "text": "The void has favourites. *[beat]* Magic Discharge alone claimed three hundred and ninety-nine."
+    },
+    {
+      "key": "ProgTally",
+      "text": "And the void's menu. *[beat]* Primordus was fed one hundred and fifty-eight times; Toasty, his favourite snack. The void pools swallowed one hundred and eighty-three, and sixty-one of them were Pornfessor. *[pause]* And the bees? Forty-two. *[beat]* Never forget the bees."
     },
     {
       "key": "Chapter:squad",
-      "text": "Now let us study the creatures themselves. Their habits. Their weapons. Their many, many deaths."
+      "text": "Now… the creatures themselves."
     },
     {
       "key": "Classes",
-      "text": "The squad's favourite form: the Mesmer, taken four thousand, two hundred and sixty-seven times. And above all, the Virtuoso. *[beat]* A creature of blades, and mirrors, and quiet self-confidence."
+      "text": "Their favourite form: the Mesmer. *[beat]* Above all, the Virtuoso."
     },
     {
       "key": "TopDps",
-      "text": "On the eleventh of August, against the Super Kodan Brothers, Eve unleashed forty-seven thousand, one hundred and seventeen damage per second, as a Mechanist. *[pause]* The brothers did not see it coming. Nobody did."
+      "text": "Eve, against the Kodan Brothers: forty-seven thousand damage per second. *[beat]* Nobody saw it coming."
     },
     {
       "key": "Toots",
-      "text": "Listen. *[pause]* Do you hear it, echoing across the valleys? The mating call of the DPS-chaser. *Toot.* *[beat]* Three hundred and ninety-four times it rang out this year. One hundred and twenty-six for damage. One hundred and thirty-four for boon damage. One hundred and thirty-four for the healers. *[pause]* And loudest of all, one hundred and thirty-two times… Ent. The horn, it seems, has chosen its bearer."
+      "text": "Listen. *[pause]* Toot. *[beat]* Three hundred and ninety-four times this year. Loudest of all: Ent, one hundred and thirty-two times."
     },
     {
       "key": "Damage",
-      "text": "Fifty billion, five hundred and seventy-five million damage, dealt to the bosses of Tyria. Toasty alone dealt six point nine billion of it. *[beat]* The bosses have filed a complaint."
+      "text": "Fifty billion damage dealt. *[beat]* The bosses have filed a complaint."
     },
     {
       "key": "Breakbar",
-      "text": "Eleven million points of defiance, shattered. Ent led the way, with one point eight five million. *[beat]* No bar is safe."
+      "text": "Eleven million points of defiance, shattered. *[beat]* No bar is safe."
     },
     {
       "key": "DamageTaken",
-      "text": "And in return, the squad absorbed one point three eight billion damage. Lyn took a hundred and forty-seven million of it. *[pause]* Lyn does not avoid damage. Lyn collects it."
+      "text": "One point three eight billion damage taken. Lyn collected a hundred and forty-seven million of it."
     },
     {
       "key": "Deaths",
-      "text": "The death counter reads: ten thousand, one hundred and forty-five. *[long pause]* Lyn contributed one thousand and eighty of them. A generous donor to the cause."
+      "text": "The death counter: ten thousand, one hundred and forty-five. *[pause]* Lyn gave a thousand and eighty of them."
     },
     {
       "key": "Chapter:gold",
