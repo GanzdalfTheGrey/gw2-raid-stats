@@ -55,7 +55,11 @@ public class RecapNarrationService
 
     private string AudioDir(int year) => Path.Combine(_storage.BasePath, "narration", year.ToString());
 
-    /// <summary>Recorded clips shipped with the app: Narration/{year}/slide_01.m4a … one per script line, in order.</summary>
+    /// <summary>
+    /// Recorded clips shipped with the app, in Narration/{year}/: named after the slide's key
+    /// ("award-croc-snack.m4a", see <see cref="ClipFileName"/>), so adding or removing a line
+    /// doesn't shift the others. slide_NN.m4a (NN = line number) still works as a fallback.
+    /// </summary>
     private static string BundledDir(int year) => Path.Combine(AppContext.BaseDirectory, "Narration", year.ToString());
     private string ManifestPath(int year) => Path.Combine(AudioDir(year), "manifest.json");
 
@@ -89,24 +93,37 @@ public class RecapNarrationService
         if (script == null) return clips;
 
         var generated = await GetManifestAsync(year, ct);
+        var cues = await GetCuesAsync(year, ct);
         for (var i = 0; i < script.Lines.Count; i++)
         {
             var line = script.Lines[i];
             var file = generated.GetValueOrDefault(line.Key);
             if (file == null)
             {
-                var bundled = $"slide_{i + 1:00}.m4a";
-                if (File.Exists(Path.Combine(BundledDir(year), bundled))) file = bundled;
+                file = new[] { ClipFileName(line.Key), $"slide_{i + 1:00}.m4a" }
+                    .FirstOrDefault(f => File.Exists(Path.Combine(BundledDir(year), f)));
             }
             if (file != null && GetAudioPath(year, file) is { } path)
             {
                 // The audio is cached "forever", so the URL carries a fingerprint of the file:
                 // a re-recorded clip with the same name gets a new URL and is fetched fresh
+                // Timings measured from the recording (scripts/import_narration.py) when there are
+                // some; generated clips have none, and the page times those by text length
                 clips[line.Key] = new NarrationClip(
-                    $"api/recap/narration/{year}/audio/{file}?v={Fingerprint(path)}", ToSubtitle(line.Text));
+                    $"api/recap/narration/{year}/audio/{file}?v={Fingerprint(path)}", ToSubtitle(line.Text),
+                    generated.ContainsKey(line.Key) ? null : cues.GetValueOrDefault(line.Key));
             }
         }
         return clips;
+    }
+
+    /// <summary>Subtitle timings for the recorded clips: slide key → phrases with start times.</summary>
+    private static async Task<Dictionary<string, List<NarrationCue>>> GetCuesAsync(int year, CancellationToken ct)
+    {
+        var path = Path.Combine(BundledDir(year), "cues.json");
+        if (!File.Exists(path)) return new();
+        await using var stream = File.OpenRead(path);
+        return await JsonSerializer.DeserializeAsync<Dictionary<string, List<NarrationCue>>>(stream, JsonOptions, ct) ?? new();
     }
 
     /// <summary>Full path of a clip (generated, or shipped with the app), or null if the name is invalid or missing.</summary>
@@ -248,11 +265,17 @@ public class RecapNarrationService
         return Convert.ToHexString(bytes)[..12].ToLowerInvariant();
     }
 
+    /// <summary>The recorded clip's file name for a slide key, e.g. "Award:Croc Snack" → "award-croc-snack.m4a".</summary>
+    public static string ClipFileName(string key) => $"{Slug(key)}.m4a";
+
     private static string Slug(string key) =>
         Regex.Replace(key.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
 }
 
-public record NarrationClip(string Url, string Text);
+public record NarrationClip(string Url, string Text, List<NarrationCue>? Cues = null);
+
+/// <summary>A subtitle phrase and the second it starts at in the clip.</summary>
+public record NarrationCue(double T, string Text);
 
 public record NarrationScript(int Year, string? Style, List<NarrationLine> Lines);
 

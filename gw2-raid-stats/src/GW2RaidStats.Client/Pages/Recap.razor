@@ -763,7 +763,7 @@ else
         if (clip != null)
         {
             await JS.InvokeVoidAsync("recapFx.narration.play", clip.Url, _dotNetRef, _currentSlide, delayMs,
-                NarrationClip(_currentSlide + 1)?.Url, clip.Text);
+                NarrationClip(_currentSlide + 1)?.Url, clip.Text, clip.Cues);
         }
         else
         {
@@ -1234,7 +1234,9 @@ else
         TootsDto? Toots = null
     );
 
-    public record NarrationClipDto(string Url, string Text);
+    public record NarrationClipDto(string Url, string Text, List<NarrationCueDto>? Cues = null);
+
+    public record NarrationCueDto(double T, string Text);
 
     public record TootsDto(int Total, int Dps, int BoonDps, int HealerDps, List<TooterDto> TopTooters);
 

@@ -10,10 +10,6 @@ INSERT INTO recap_fun_stats
 SELECT gen_random_uuid(), v.mechanic_name, v.display_title, v.description, v.is_positive, v.display_order, true,
        2026, 2026, v.trigger_id, v.emoji, now(), now()
 FROM (VALUES
-    -- Harvest Temple CM
-    ('Orb Push',         'Orb Pusher Supreme', 'Pushed the most orbs in Harvest Temple. The void owes you rent.',            true,   0, 43488, '🔮'),
-    ('MagHail.H',        'Bring an Umbrella',  'Hit by Magic Hail more than anyone. Check the forecast.',                   false,  1, 43488, '🌨️'),
-    ('Goop.H',           'Goop Gourmet',       'Ate the most Heart Goop. Nobody else wanted it.',                           false,  2, 43488, '🟢'),
     -- Guardian's Glade
     ('Player Eaten',     'Croc Snack',         'Eaten by a croc more than anyone. Delicious, apparently.',                  false,  3, 27124, '🐊'),
     ('LightStk.H',       'Lightning Rod',      'Struck by lightning in Guardian''s Glade more than anyone.',               false,  4, 27124, '⚡'),
@@ -26,10 +22,13 @@ FROM (VALUES
     ('Mess Fix',         'Pied Piper',         'Fixated by Dhuum''s messengers the most. They just love you.',             true,  11, 19450, '📨'),
     ('Sword.Cst',        'Sword in the Stone', 'Swung the conjured greatsword on Conjured Amalgamate more than anyone.',    true,  13, 43974, '⚔️'),
     ('Orb caught',       'Certified Pylon',    'Held down a pylon on Qadim the Peerless and caught the most Critical Mass orbs.', true, 14, 22000, '🔋'),
-    ('Got up',           'Comeback Kid',       'Went down and got back up the most on Cardinal Sabir.',                    true,  15, 21964, '🧟'),
-    ('FulAura.H',        'Aura Farmer',        'Zapped by Decima''s Fulgent Aura more than anyone.',                       false, 16, 26774, '✨'),
-    ('ChorThun.H',       'Thunderstruck',      'Hit by Decima''s Chorus of Thunder twice as often as anyone else.',        false, 17, 26774, '🎸'),
-    ('EnvGaze.Strip',    'Green with Envy',    'Had your boons stripped by Envious Gaze in Temple of Febe more than everyone else combined.', false, 18, 25989, '💚')
+    ('S.Fix',            'Samarog''s Favourite', 'Fixated by Samarog more than twice as often as anyone else.',     false, 21, 17188, '💘'),
+    ('Res', 'Xera Lifeguard', 'Revived the most people on Xera, nearly twice anyone else.', true, 22, 16246, '🛟'),
+    ('Gr.Fl', 'Colourblind', 'Failed Samarog''s green more than twice as often as anyone else.', false, 23, 17188, '🟢'),
+    ('Mines', 'Minesweeper', 'Stepped on Adina''s mines nearly twice as often as anyone else.', false, 24, 22006, '💣'),
+    ('Tornado', 'Gone With the Wind', 'Caught in Twin Largos'' water tornados more than anyone.', false, 25, 21105, '🌪️'),
+    ('Green.D', 'The Chosen One', 'Chosen by Deimos'' Eye of Janthir more than anyone.', true, 26, 17154, '✨'),
+    ('Got up',           'Comeback Kid',       'Went down and got back up the most on Cardinal Sabir.',                    true,  15, 21964, '🧟')
 ) AS v(mechanic_name, display_title, description, is_positive, display_order, trigger_id, emoji)
 ON CONFLICT DO NOTHING;
 

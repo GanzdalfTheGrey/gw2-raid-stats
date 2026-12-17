@@ -1,0 +1,1036 @@
+{
+ "Intro": [
+  {
+   "t": 0.0,
+   "text": "Tyria."
+  },
+  {
+   "t": 1.09,
+   "text": "A land of dragons, of ancient ruins… and of one remarkable species."
+  },
+  {
+   "t": 7.03,
+   "text": "The raider."
+  },
+  {
+   "t": 8.19,
+   "text": "This is their year."
+  }
+ ],
+ "Chapter:grind": [
+  {
+   "t": 0.0,
+   "text": "Twice a week, as the sun sets, the herd emerges from the guild hall."
+  },
+  {
+   "t": 5.63,
+   "text": "Their instinct… is loot."
+  }
+ ],
+ "Encounters": [
+  {
+   "t": 0.0,
+   "text": "One thousand, six hundred and fourteen hunts."
+  },
+  {
+   "t": 3.95,
+   "text": "Four hundred and forty-four successful."
+  },
+  {
+   "t": 7.15,
+   "text": "For a pack predator, this is… perfectly normal."
+  }
+ ],
+ "Hours": [
+  {
+   "t": 0.0,
+   "text": "One hundred and six hours in the field, across eighty-nine nights."
+  },
+  {
+   "t": 5.49,
+   "text": "Grass was observed."
+  },
+  {
+   "t": 7.25,
+   "text": "It was not touched."
+  }
+ ],
+ "Calendar": [
+  {
+   "t": 0.0,
+   "text": "Here, the herd's migration pattern."
+  },
+  {
+   "t": 3.29,
+   "text": "Each square… a night the pack returned to the hunt."
+  }
+ ],
+ "BiggestNight": [
+  {
+   "t": 0.0,
+   "text": "The twenty-first of September."
+  },
+  {
+   "t": 2.11,
+   "text": "Nine hunters."
+  },
+  {
+   "t": 3.57,
+   "text": "Sixteen kills in under two hours."
+  },
+  {
+   "t": 6.81,
+   "text": "A feeding frenzy, rarely seen in the wild."
+  }
+ ],
+ "VsLastYear": [
+  {
+   "t": 0.0,
+   "text": "Compared with last season, the herd hunted more, and longer."
+  },
+  {
+   "t": 5.01,
+   "text": "And died more than twice as often."
+  },
+  {
+   "t": 7.63,
+   "text": "Nature… is not kind."
+  }
+ ],
+ "Chapter:story": [
+  {
+   "t": 0.0,
+   "text": "Every species has its rites of passage."
+  }
+ ],
+ "FirstEvers": [
+  {
+   "t": 0.0,
+   "text": "This year, the herd brought down eight creatures it had never felled before."
+  },
+  {
+   "t": 5.43,
+   "text": "A remarkable expansion of its territory."
+  }
+ ],
+ "HardestWon": [
+  {
+   "t": 0.0,
+   "text": "But one prey did not fall easily."
+  },
+  {
+   "t": 2.73,
+   "text": "Guardian's Glade."
+  },
+  {
+   "t": 4.35,
+   "text": "Sixty failed hunts… before the sixty-first succeeded."
+  }
+ ],
+ "MostKilled": [
+  {
+   "t": 0.0,
+   "text": "Sabetha the Saboteur."
+  },
+  {
+   "t": 2.07,
+   "text": "Brought down twenty-two times."
+  },
+  {
+   "t": 4.75,
+   "text": "For the herd, she is less a predator… and more a seasonal meal."
+  }
+ ],
+ "Nemesis": [
+  {
+   "t": 0.0,
+   "text": "And yet, every species has its apex predator."
+  },
+  {
+   "t": 3.89,
+   "text": "For this herd… it lives in a temple."
+  }
+ ],
+ "MostAttempted": [
+  {
+   "t": 0.0,
+   "text": "The herd's favoured hunting grounds."
+  },
+  {
+   "t": 2.73,
+   "text": "Patterns of behaviour… that scientists still struggle to explain."
+  }
+ ],
+ "LongestFight": [
+  {
+   "t": 0.0,
+   "text": "Twelve minutes, seventeen seconds."
+  },
+  {
+   "t": 3.13,
+   "text": "The longest hunt of the year."
+  },
+  {
+   "t": 5.23,
+   "text": "It ended, as so many do… in tragedy."
+  }
+ ],
+ "Chapter:void": [
+  {
+   "t": 0.0,
+   "text": "Deep in the void, the oldest predator of all lies in wait."
+  },
+  {
+   "t": 4.89,
+   "text": "Seven hundred and ninety-six times, the herd ventured in."
+  },
+  {
+   "t": 9.75,
+   "text": "Seven hundred and ninety-six times… the void fed."
+  }
+ ],
+ "ProgOverview": [
+  {
+   "t": 0.0,
+   "text": "Forty-three nights."
+  },
+  {
+   "t": 1.87,
+   "text": "Fifty-nine hours."
+  },
+  {
+   "t": 3.71,
+   "text": "Researchers call this behaviour… \"one more pull\"."
+  }
+ ],
+ "ProgJourney": [
+  {
+   "t": 0.0,
+   "text": "On the very first night, the herd reached Zhaitan."
+  },
+  {
+   "t": 4.11,
+   "text": "By May, Soo-Won."
+  },
+  {
+   "t": 6.31,
+   "text": "And in November, at last… the final phase."
+  }
+ ],
+ "ProgNights": [
+  {
+   "t": 0.0,
+   "text": "Their best attempt, night by night."
+  },
+  {
+   "t": 2.97,
+   "text": "That slow, upward line… is how a species learns."
+  }
+ ],
+ "ProgBest": [
+  {
+   "t": 0.0,
+   "text": "November twenty-fourth."
+  },
+  {
+   "t": 1.95,
+   "text": "Soo-Won's final phase."
+  },
+  {
+   "t": 4.39,
+   "text": "Eight point seven percent remained."
+  },
+  {
+   "t": 7.39,
+   "text": "The herd has never come closer."
+  }
+ ],
+ "ProgCrew": [
+  {
+   "t": 0.0,
+   "text": "Two individuals never missed a single night."
+  },
+  {
+   "t": 3.61,
+   "text": "Lyn and Toasty."
+  },
+  {
+   "t": 5.37,
+   "text": "In the void, they have built a home."
+  }
+ ],
+ "ProgShame": [
+  {
+   "t": 0.0,
+   "text": "The void hunts in many ways."
+  },
+  {
+   "t": 2.41,
+   "text": "But its favourite… is Magic Discharge."
+  },
+  {
+   "t": 5.83,
+   "text": "Three hundred and ninety-nine of the herd fell to it."
+  }
+ ],
+ "ProgTally": [
+  {
+   "t": 0.0,
+   "text": "Here we observe the void's feeding habits."
+  },
+  {
+   "t": 3.05,
+   "text": "Primordus was fed one hundred and fifty-eight times."
+  },
+  {
+   "t": 7.43,
+   "text": "Toasty… was a regular meal."
+  },
+  {
+   "t": 10.03,
+   "text": "The void pools swallowed one hundred and eighty-three; sixty-one of them, Pornfessor."
+  },
+  {
+   "t": 16.47,
+   "text": "And the bees took forty-two."
+  },
+  {
+   "t": 18.65,
+   "text": "Never underestimate the bees."
+  }
+ ],
+ "Chapter:squad": [
+  {
+   "t": 0.0,
+   "text": "Now, let us observe the individuals of the herd more closely."
+  }
+ ],
+ "Classes": [
+  {
+   "t": 0.0,
+   "text": "The herd's preferred plumage: the Mesmer."
+  },
+  {
+   "t": 3.53,
+   "text": "And above all, the Virtuoso."
+  },
+  {
+   "t": 6.53,
+   "text": "Elegant."
+  },
+  {
+   "t": 7.59,
+   "text": "Deadly."
+  },
+  {
+   "t": 8.53,
+   "text": "Slightly smug."
+  }
+ ],
+ "TopDps": [
+  {
+   "t": 0.0,
+   "text": "Against the Kodan Brothers,"
+  },
+  {
+   "t": 2.19,
+   "text": "a single Mechanist struck with forty-seven thousand damage per second."
+  },
+  {
+   "t": 7.05,
+   "text": "Eve."
+  },
+  {
+   "t": 7.91,
+   "text": "The fastest strike recorded this season."
+  }
+ ],
+ "Toots": [
+  {
+   "t": 0.0,
+   "text": "Listen closely."
+  },
+  {
+   "t": 1.63,
+   "text": "Toot."
+  },
+  {
+   "t": 2.53,
+   "text": "The call of a new record."
+  },
+  {
+   "t": 4.73,
+   "text": "Heard three hundred and ninety-four times this year."
+  },
+  {
+   "t": 8.51,
+   "text": "And no one called louder than Ent."
+  },
+  {
+   "t": 12.21,
+   "text": "One hundred and thirty-two times."
+  }
+ ],
+ "Damage": [
+  {
+   "t": 0.0,
+   "text": "Fifty billion damage, inflicted on the creatures of Tyria."
+  },
+  {
+   "t": 4.97,
+   "text": "Toasty alone accounted for six point nine billion."
+  },
+  {
+   "t": 9.01,
+   "text": "The bosses have asked for privacy at this difficult time."
+  }
+ ],
+ "Breakbar": [
+  {
+   "t": 0.0,
+   "text": "Eleven million points of defiance, broken."
+  },
+  {
+   "t": 3.75,
+   "text": "Ent led the charge, with one point eight five million."
+  }
+ ],
+ "DamageTaken": [
+  {
+   "t": 0.0,
+   "text": "In return, the herd absorbed one point three eight billion damage."
+  },
+  {
+   "t": 4.99,
+   "text": "Lyn took a hundred and forty-seven million of it… with remarkable dedication."
+  }
+ ],
+ "Deaths": [
+  {
+   "t": 0.0,
+   "text": "The circle of life."
+  },
+  {
+   "t": 1.99,
+   "text": "Ten thousand, one hundred and forty-five deaths."
+  },
+  {
+   "t": 6.65,
+   "text": "Lyn contributed one thousand and eighty of them."
+  }
+ ],
+ "Chapter:gold": [
+  {
+   "t": 0.0,
+   "text": "And now, as the season ends, the herd gathers for its most ancient ritual."
+  },
+  {
+   "t": 5.65,
+   "text": "The awards."
+  },
+  {
+   "t": 7.05,
+   "text": "Some will be honoured."
+  },
+  {
+   "t": 8.97,
+   "text": "Others… exposed."
+  }
+ ],
+ "Award:Ride or Die": [
+  {
+   "t": 0.0,
+   "text": "Eighty-six of eighty-nine nights."
+  },
+  {
+   "t": 2.95,
+   "text": "Wherever the herd went, Ent followed."
+  },
+  {
+   "t": 6.17,
+   "text": "Lyn, close behind, on eighty-four."
+  },
+  {
+   "t": 9.81,
+   "text": "Ent has not left the guild hall in some time."
+  },
+  {
+   "t": 13.47,
+   "text": "Ent may now live there."
+  }
+ ],
+ "Award:Lead Pumper": [
+  {
+   "t": 0.0,
+   "text": "Twenty thousand, one hundred and thirty-one damage per second, on average, on every kill."
+  },
+  {
+   "t": 7.01,
+   "text": "Ganz: the apex hunter of the herd."
+  },
+  {
+   "t": 10.37,
+   "text": "Eve came close, at nineteen thousand six hundred."
+  },
+  {
+   "t": 14.29,
+   "text": "In nature… close is not first."
+  }
+ ],
+ "Award:Most Improved": [
+  {
+   "t": 0.0,
+   "text": "In the spring, sixteen thousand damage."
+  },
+  {
+   "t": 3.39,
+   "text": "By autumn, seventeen thousand five hundred."
+  },
+  {
+   "t": 7.11,
+   "text": "Toasty grew nine percent stronger."
+  },
+  {
+   "t": 9.83,
+   "text": "We were privileged to witness it."
+  }
+ ],
+ "Award:Guardian Angel": [
+  {
+   "t": 0.0,
+   "text": "When a member of the herd falls, most move on."
+  },
+  {
+   "t": 4.05,
+   "text": "Thomin stays."
+  },
+  {
+   "t": 5.83,
+   "text": "Thirty-four minutes this year, spent reviving the fallen."
+  },
+  {
+   "t": 10.09,
+   "text": "Toasty gave thirty-two."
+  },
+  {
+   "t": 12.25,
+   "text": "Toasty also needed most of them."
+  }
+ ],
+ "Award:Floor Inspector": [
+  {
+   "t": 0.0,
+   "text": "And here, a rare sight."
+  },
+  {
+   "t": 2.05,
+   "text": "Toasty, in their natural resting position."
+  },
+  {
+   "t": 5.45,
+   "text": "One point seven hours this year, spent on the ground."
+  },
+  {
+   "t": 9.57,
+   "text": "Scientists first believed Toasty was falling."
+  },
+  {
+   "t": 12.87,
+   "text": "We now understand… Toasty was studying the terrain."
+  }
+ ],
+ "Award:Unkillable": [
+  {
+   "t": 0.0,
+   "text": "One death for every one point six fights."
+  },
+  {
+   "t": 3.19,
+   "text": "In a herd that died ten thousand times… Ent survived."
+  },
+  {
+   "t": 7.93,
+   "text": "Ganz came painfully close, at one every one point five."
+  },
+  {
+   "t": 12.63,
+   "text": "A survivor, in a family of fainters."
+  }
+ ],
+ "Award:Glass Cannon": [
+  {
+   "t": 0.0,
+   "text": "A hundred and thirteen thousand damage taken, every fight."
+  },
+  {
+   "t": 4.65,
+   "text": "Ganz strikes hard… and is struck harder."
+  },
+  {
+   "t": 8.39,
+   "text": "Nature always keeps its balance."
+  }
+ ],
+ "Award:Shapeshifter": [
+  {
+   "t": 0.0,
+   "text": "Fourteen different forms in a single season."
+  },
+  {
+   "t": 3.39,
+   "text": "Herald, Druid, Deadeye, Tempest, and ten more."
+  },
+  {
+   "t": 8.23,
+   "text": "Thomin is a master of camouflage."
+  },
+  {
+   "t": 11.03,
+   "text": "We are not certain Thomin knows what they are, either."
+  }
+ ],
+ "Award:One-Trick Pony": [
+  {
+   "t": 0.0,
+   "text": "Eighty-one percent of all fights, as a Mechanist."
+  },
+  {
+   "t": 4.21,
+   "text": "Eve has found a niche… and will not be leaving it."
+  }
+ ],
+ "Award:Cleanse Machine": [
+  {
+   "t": 0.0,
+   "text": "Sixteen thousand, six hundred and seven conditions, groomed away."
+  },
+  {
+   "t": 5.97,
+   "text": "Ent: the cleanest creature in Tyria."
+  },
+  {
+   "t": 9.51,
+   "text": "Pornfessor, a close second, at fifteen thousand seven hundred."
+  }
+ ],
+ "Award:Boon Thief": [
+  {
+   "t": 0.0,
+   "text": "Twelve thousand and thirty-eight boons, stolen straight from the enemy."
+  },
+  {
+   "t": 5.55,
+   "text": "Toasty takes."
+  },
+  {
+   "t": 7.13,
+   "text": "It is simply in Toasty's nature."
+  }
+ ],
+ "Award:Breakbar Bully": [
+  {
+   "t": 0.0,
+   "text": "One point nine million breakbar damage."
+  },
+  {
+   "t": 3.43,
+   "text": "When a beast raises its defences, it is Ent who tears them down."
+  }
+ ],
+ "Award:Social Distancer": [
+  {
+   "t": 0.0,
+   "text": "Four hundred and thirty-nine units from the herd, on average."
+  },
+  {
+   "t": 5.03,
+   "text": "Steve, at four hundred and thirty-eight."
+  },
+  {
+   "t": 8.71,
+   "text": "Two solitary creatures… who have clearly agreed to be alone together."
+  }
+ ],
+ "Award:Best Duo": [
+  {
+   "t": 0.0,
+   "text": "In the wild, the quickness-bearer and the alacrity-bearer rarely bond for life."
+  },
+  {
+   "t": 5.99,
+   "text": "But Ent and Pornfessor did."
+  },
+  {
+   "t": 8.23,
+   "text": "Eight hundred and forty battles, side by side, in the same subgroup."
+  },
+  {
+   "t": 13.93,
+   "text": "A partnership for the ages."
+  }
+ ],
+ "Award:Croc Snack": [
+  {
+   "t": 0.0,
+   "text": "In the marshes of Guardian's Glade, the ancient croc waits."
+  },
+  {
+   "t": 4.87,
+   "text": "Twenty-seven times, it swallowed Thomin whole."
+  },
+  {
+   "t": 8.85,
+   "text": "Twenty-seven times, Thomin returned."
+  },
+  {
+   "t": 12.51,
+   "text": "The croc no longer hunts."
+  },
+  {
+   "t": 14.71,
+   "text": "It simply waits… for an old friend."
+  }
+ ],
+ "Award:Lightning Rod": [
+  {
+   "t": 0.0,
+   "text": "Four hundred and one lightning strikes, in Guardian's Glade alone."
+  },
+  {
+   "t": 4.91,
+   "text": "Most creatures flee the storm."
+  },
+  {
+   "t": 7.69,
+   "text": "Ganz stands in it."
+  }
+ ],
+ "Award:Stun Locked": [
+  {
+   "t": 0.0,
+   "text": "Behold Steve, the immovable."
+  },
+  {
+   "t": 3.05,
+   "text": "Stunned, dazed or turned to stone, five hundred and fifty-five times."
+  },
+  {
+   "t": 8.97,
+   "text": "On six great beasts, no other member of the herd was ever held."
+  },
+  {
+   "t": 14.43,
+   "text": "Steve does not dodge."
+  },
+  {
+   "t": 16.43,
+   "text": "Steve… receives."
+  }
+ ],
+ "Award:Made Eye Contact": [
+  {
+   "t": 0.0,
+   "text": "The herd was warned: do not look at the eye."
+  },
+  {
+   "t": 3.57,
+   "text": "Twenty-one times… Toasty looked at the eye."
+  }
+ ],
+ "Award:Pinned Down": [
+  {
+   "t": 0.0,
+   "text": "Twenty-nine times, Qadim pinned Lyn to the ground."
+  },
+  {
+   "t": 4.35,
+   "text": "Rikka, the next most pinned, managed nine."
+  },
+  {
+   "t": 8.37,
+   "text": "Qadim, it seems, has a type."
+  }
+ ],
+ "Award:Dragon's Breath": [
+  {
+   "t": 0.0,
+   "text": "Thirty-three times, the wyvern's fire found Ent."
+  },
+  {
+   "t": 3.93,
+   "text": "Even the hardiest creatures… get a little singed."
+  }
+ ],
+ "Award:Pied Piper": [
+  {
+   "t": 0.0,
+   "text": "Two hundred and ninety-five times, Dhuum's messengers locked onto Thomin… and followed,"
+  },
+  {
+   "t": 6.29,
+   "text": "wherever Thomin led."
+  },
+  {
+   "t": 8.33,
+   "text": "A migration… of one."
+  }
+ ],
+ "Award:Sword in the Stone": [
+  {
+   "t": 0.0,
+   "text": "Eighty-two great swings of the conjured greatsword."
+  },
+  {
+   "t": 3.31,
+   "text": "On the Conjured Amalgamate, one member of the herd took up the blade, again and again."
+  },
+  {
+   "t": 10.21,
+   "text": "Arise, Sir Thomin."
+  }
+ ],
+ "Award:Certified Pylon": [
+  {
+   "t": 0.0,
+   "text": "On Qadim the Peerless, Rikka held the pylon and caught the critical orbs."
+  },
+  {
+   "t": 6.13,
+   "text": "Seventy-two of them."
+  },
+  {
+   "t": 7.81,
+   "text": "A pillar of the herd."
+  },
+  {
+   "t": 9.67,
+   "text": "Literally."
+  }
+ ],
+ "Award:Comeback Kid": [
+  {
+   "t": 0.0,
+   "text": "Fourteen times on Cardinal Sabir, Eve fell… and fourteen times, Eve rose again."
+  },
+  {
+   "t": 6.79,
+   "text": "A creature of extraordinary resilience."
+  },
+  {
+   "t": 10.01,
+   "text": "Or stubbornness."
+  },
+  {
+   "t": 11.49,
+   "text": "The research is ongoing."
+  }
+ ],
+ "Award:Resident Rikka": [
+  {
+   "t": 0.0,
+   "text": "No one has ever seen Rikka arrive."
+  },
+  {
+   "t": 3.17,
+   "text": "Only the shimmer of a portal… and then the herd, already there."
+  },
+  {
+   "t": 8.53,
+   "text": "How many portals did Rikka open this year?"
+  },
+  {
+   "t": 12.33,
+   "text": "We tried to count."
+  },
+  {
+   "t": 14.15,
+   "text": "The number does not exist."
+  }
+ ],
+ "Award:Monkey Diff": [
+  {
+   "t": 0.0,
+   "text": "On the slopes of Qadim the Peerless, a primate emerged from the treeline."
+  },
+  {
+   "t": 5.31,
+   "text": "Mocha."
+  },
+  {
+   "t": 6.29,
+   "text": "Twenty-four thousand damage per second."
+  },
+  {
+   "t": 9.19,
+   "text": "The rest of the troop could only watch, clutching their fifteen thousand."
+  },
+  {
+   "t": 13.93,
+   "text": "The elders have a word for this."
+  },
+  {
+   "t": 16.53,
+   "text": "Diff."
+  }
+ ],
+ "Award:Samarog's Favourite": [
+  {
+   "t": 0.0,
+   "text": "Seventy-two times, Samarog chose a target."
+  },
+  {
+   "t": 3.95,
+   "text": "Seventy-two times, Samarog chose Steve."
+  },
+  {
+   "t": 7.89,
+   "text": "The next most chosen managed thirty-two."
+  },
+  {
+   "t": 11.17,
+   "text": "In nature, some bonds simply cannot be explained."
+  }
+ ],
+ "Award:Xera Lifeguard": [
+  {
+   "t": 0.0,
+   "text": "On Xera's crumbling islands, the herd falls often."
+  },
+  {
+   "t": 3.99,
+   "text": "Thirteen times, it was Noot Noot who pulled them back."
+  },
+  {
+   "t": 8.41,
+   "text": "Nearly twice anyone else."
+  },
+  {
+   "t": 10.93,
+   "text": "Every shoreline needs a lifeguard."
+  }
+ ],
+ "Award:Colourblind": [
+  {
+   "t": 0.0,
+   "text": "Samarog asks one simple thing: stand in the green."
+  },
+  {
+   "t": 4.71,
+   "text": "Thirty-five times, Pornfessor did not."
+  },
+  {
+   "t": 8.25,
+   "text": "The next most colourblind managed fourteen."
+  },
+  {
+   "t": 11.55,
+   "text": "Some creatures see the world… differently."
+  }
+ ],
+ "Award:Minesweeper": [
+  {
+   "t": 0.0,
+   "text": "Adina lays her mines with care."
+  },
+  {
+   "t": 3.05,
+   "text": "Lyn finds them with even greater care."
+  },
+  {
+   "t": 6.45,
+   "text": "Twenty-five times."
+  },
+  {
+   "t": 8.47,
+   "text": "Nearly twice anyone else."
+  },
+  {
+   "t": 11.03,
+   "text": "A true minesweeper… just not the winning kind."
+  }
+ ],
+ "Award:Gone With the Wind": [
+  {
+   "t": 0.0,
+   "text": "In the waters of the Twin Largos, the tornados spin."
+  },
+  {
+   "t": 4.09,
+   "text": "One hundred and eighty-three times, they carried Eve away."
+  },
+  {
+   "t": 8.29,
+   "text": "Some creatures fight the current."
+  },
+  {
+   "t": 10.75,
+   "text": "Eve… goes with the flow."
+  }
+ ],
+ "Award:The Chosen One": [
+  {
+   "t": 0.0,
+   "text": "The Eye of Janthir watches over Deimos, and chooses."
+  },
+  {
+   "t": 4.45,
+   "text": "Twelve times, it chose Mocha."
+  },
+  {
+   "t": 7.57,
+   "text": "More than any other."
+  },
+  {
+   "t": 9.37,
+   "text": "Mocha did not ask to be chosen."
+  },
+  {
+   "t": 11.83,
+   "text": "But Mocha was ready."
+  }
+ ],
+ "HallOfFame": [
+  {
+   "t": 0.0,
+   "text": "And so the herd's legends are recorded."
+  },
+  {
+   "t": 3.43,
+   "text": "The heroes, and the horizontal."
+  },
+  {
+   "t": 5.93,
+   "text": "All of them… immortal."
+  },
+  {
+   "t": 8.15,
+   "text": "In the logs."
+  }
+ ],
+ "Finale": [
+  {
+   "t": 0.0,
+   "text": "And so the season ends."
+  },
+  {
+   "t": 2.17,
+   "text": "The herd hunted sixteen hundred times, and fell eleven hundred."
+  },
+  {
+   "t": 6.89,
+   "text": "They tooted three hundred and ninety-four times."
+  },
+  {
+   "t": 10.79,
+   "text": "But deep in the void, at eight point seven percent… the oldest predator stirs."
+  },
+  {
+   "t": 17.23,
+   "text": "It remembers them."
+  },
+  {
+   "t": 18.95,
+   "text": "It will see them on Monday."
+  }
+ ]
+}

@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <!-- Yearly recap narration scripts, read at runtime -->
-    <Content Update="Narration\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Narration\**\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Recorded narration clips (slide_01.m4a … one per script line) -->
     <None Update="Narration\**\*.m4a" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

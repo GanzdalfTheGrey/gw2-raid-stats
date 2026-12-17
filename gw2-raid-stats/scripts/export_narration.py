@@ -5,8 +5,12 @@ Export a recap narration script (src/GW2RaidStats.Server/Narration/recap-<year>.
   scripts/recap_<year>_narration.txt      readable, one line per slide
   scripts/recap_<year>_narration_tts.txt  for text-to-speech: one line per slide, plain ASCII,
                                           game names spelled out phonetically
+  scripts/recap_<year>_narration_tts_todo.txt  only the lines that have no recorded clip yet
 
-Line N is slide N; record it as slide_NN (slide_01 … ) so the recap plays it on the right slide.
+Recorded clips live in src/GW2RaidStats.Server/Narration/<year>/ and are named after the
+slide's key (e.g. award-croc-snack.m4a); the list printed at the end says which file each line
+needs and which are missing. Convert WAVs with:
+  afconvert -f m4af -d aac -b 48000 in.wav out.m4a
 
 Usage: python3 scripts/export_narration.py [year]
 """
@@ -21,7 +25,7 @@ script = json.load(open(os.path.join(root, "src", "GW2RaidStats.Server", "Narrat
 
 # How the voice should say names it would otherwise get wrong
 PHONETIC = [
-    (r"\bTyria\b", "Teer ee uh"),
+    (r"\bTyria\b", "Teereeuh"),
     (r"\bPrimordus\b", "Pry mor dus"),
     (r"\bKralkatorrik\b", "Krall kuh tor ik"),
     (r"\bJormag\b", "Yor mahg"),
@@ -74,6 +78,17 @@ with open(os.path.join(out_dir, f"recap_{year}_narration.txt"), "w", encoding="u
 with open(os.path.join(out_dir, f"recap_{year}_narration_tts.txt"), "w", encoding="ascii") as f:
     f.write("\n".join(tts(l["text"]) for l in lines) + "\n")
 
+def clip_name(key):
+    return re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-") + ".m4a"
+
+
+audio_dir = os.path.join(root, "src", "GW2RaidStats.Server", "Narration", year)
+todo = [l for l in lines if not os.path.exists(os.path.join(audio_dir, clip_name(l["key"])))]
+with open(os.path.join(out_dir, f"recap_{year}_narration_tts_todo.txt"), "w", encoding="ascii") as f:
+    f.write("\n".join(tts(l["text"]) for l in todo) + ("\n" if todo else ""))
+
 for i, l in enumerate(lines, 1):
-    print(f"slide_{i:02}  {l['key']}")
-print(f"{len(lines)} lines written for {year}")
+    missing = "  <-- needs recording" if l in todo else ""
+    print(f"{i:2}  {clip_name(l['key']):38} {l['key']}{missing}")
+print(f"{len(lines)} lines written for {year}; {len(todo)} still need recording"
+      + (f" (scripts/recap_{year}_narration_tts_todo.txt, in this order)" if todo else ""))

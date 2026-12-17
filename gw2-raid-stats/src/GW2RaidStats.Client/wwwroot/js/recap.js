@@ -160,7 +160,9 @@ window.recapFx = (function () {
             showSubtitle('');
         }
 
-        function play(url, dotNetRef, slide, delayMs, nextUrl, text) {
+        // cues: [{ t: seconds, text }] measured from the recording; without them the line is
+        // split and timed by length
+        function play(url, dotNetRef, slide, delayMs, nextUrl, text, cues) {
             stop();
             const mine = token;
             const done = () => {
@@ -168,16 +170,17 @@ window.recapFx = (function () {
                 showSubtitle('');
                 dotNetRef.invokeMethodAsync('OnNarrationEnded', slide);
             };
-            const timeline = text ? subtitleTimeline(text) : [];
+            const timed = Array.isArray(cues) && cues.length > 0;
+            const timeline = timed ? cues : (text ? subtitleTimeline(text) : []);
             timer = setTimeout(() => {
                 if (mine !== token) return;
                 audio.onended = done;
                 audio.onerror = done;
                 audio.ontimeupdate = () => {
                     if (mine !== token || !timeline.length || !audio.duration) return;
-                    const at = audio.currentTime / audio.duration;
+                    const at = timed ? audio.currentTime : audio.currentTime / audio.duration;
                     let current = timeline[0];
-                    for (const t of timeline) { if (t.start <= at) current = t; else break; }
+                    for (const t of timeline) { if ((timed ? t.t : t.start) <= at) current = t; else break; }
                     showSubtitle(current.text);
                 };
                 if (timeline.length) showSubtitle(timeline[0].text);
