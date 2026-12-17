@@ -103,5 +103,100 @@ window.recapFx = (function () {
         }
     }
 
-    return { countUp, confetti, toggleFullscreen };
+    // Subtitles: the line is split into short phrases, each shown for its share of the clip.
+    // The voice reads at a steady pace, so a phrase's share is its length, plus a little for
+    // the pause after a full stop or comma.
+    function phrasesOf(text) {
+        const sentences = text.match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) || [text];
+        const out = [];
+        sentences.forEach(s => {
+            s = s.trim();
+            if (!s) return;
+            if (s.length <= 90) { out.push(s); return; }
+            // Long sentence: break at commas into chunks of up to ~90 characters
+            let chunk = '';
+            s.split(/(?<=,)\s+/).forEach(part => {
+                if (chunk && (chunk + ' ' + part).length > 90) { out.push(chunk); chunk = part; }
+                else chunk = chunk ? chunk + ' ' + part : part;
+            });
+            if (chunk) out.push(chunk);
+        });
+        return out;
+    }
+
+    function subtitleTimeline(text) {
+        const phrases = phrasesOf(text);
+        const weights = phrases.map(p => p.length + (/[.!?]["')]*$/.test(p) ? 14 : 6) + (p.match(/[,…:]/g) || []).length * 5);
+        const total = weights.reduce((a, b) => a + b, 0) || 1;
+        let acc = 0;
+        return phrases.map((p, i) => { const start = acc / total; acc += weights[i]; return { text: p, start }; });
+    }
+
+    // Narration: one audio element reused for every clip (Safari only lets an element play
+    // after a click, and keeps allowing it once it has). A token makes sure a clip that was
+    // replaced by a newer one never reports "ended".
+    const narration = (function () {
+        const audio = new Audio();
+        audio.preload = 'auto';
+        let token = 0, timer = null;
+        const preloader = new Audio();
+        preloader.preload = 'auto';
+
+        const subtitleEl = () => document.querySelector('.recap-subtitles');
+        function showSubtitle(text) {
+            const el = subtitleEl();
+            if (!el) return;
+            if (el.dataset.text === text) return;
+            el.dataset.text = text;
+            el.textContent = text;
+            el.classList.toggle('visible', !!text);
+        }
+
+        function stop() {
+            token++;
+            clearTimeout(timer);
+            audio.pause();
+            audio.ontimeupdate = null;
+            showSubtitle('');
+        }
+
+        function play(url, dotNetRef, slide, delayMs, nextUrl, text) {
+            stop();
+            const mine = token;
+            const done = () => {
+                if (mine !== token) return;
+                showSubtitle('');
+                dotNetRef.invokeMethodAsync('OnNarrationEnded', slide);
+            };
+            const timeline = text ? subtitleTimeline(text) : [];
+            timer = setTimeout(() => {
+                if (mine !== token) return;
+                audio.onended = done;
+                audio.onerror = done;
+                audio.ontimeupdate = () => {
+                    if (mine !== token || !timeline.length || !audio.duration) return;
+                    const at = audio.currentTime / audio.duration;
+                    let current = timeline[0];
+                    for (const t of timeline) { if (t.start <= at) current = t; else break; }
+                    showSubtitle(current.text);
+                };
+                if (timeline.length) showSubtitle(timeline[0].text);
+                audio.src = url;
+                audio.play().catch(() => {
+                    if (mine === token) dotNetRef.invokeMethodAsync('OnNarrationBlocked');
+                });
+                if (nextUrl) preloader.src = nextUrl;
+            }, delayMs);
+        }
+
+        // Called straight from the click that turns narration on, so the browser allows audio
+        function unlock() {
+            audio.muted = true;
+            audio.play().catch(() => { }).finally(() => { audio.pause(); audio.muted = false; });
+        }
+
+        return { play, stop, unlock };
+    })();
+
+    return { countUp, confetti, toggleFullscreen, narration };
 })();

@@ -12,6 +12,8 @@ services:
       - Guild__Name=${GUILD_NAME:-My Guild}
       - Guild__Tag=${GUILD_TAG:-TAG}
       - Storage__BasePath=/data/gw2-logs
+      - ElevenLabs__ApiKey=${ELEVENLABS_API_KEY:-}
+      - ElevenLabs__VoiceId=${ELEVENLABS_VOICE_ID:-JBFqnCBsd6RMkjVDRZzb}
     volumes:
       - ${DATA_PATH:-./data}/gw2-logs:/data/gw2-logs
     ports:

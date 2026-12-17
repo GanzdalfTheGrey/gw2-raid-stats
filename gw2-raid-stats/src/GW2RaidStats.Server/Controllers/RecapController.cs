@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using GW2RaidStats.Infrastructure.Services;
+using GW2RaidStats.Server.Services;
 
 namespace GW2RaidStats.Server.Controllers;
 
@@ -80,6 +81,65 @@ public class RecapController : ControllerBase
     }
 
     /// <summary>
+    /// Narration for a year's recap: slide key -> clip URL and the line it speaks (for subtitles).
+    /// Empty when the year has no narration.
+    /// </summary>
+    [HttpGet("narration/{year:int}")]
+    public async Task<ActionResult<Dictionary<string, NarrationClip>>> GetNarration(
+        int year, [FromServices] RecapNarrationService narration, CancellationToken ct)
+    {
+        return Ok(await narration.GetClipsAsync(year, ct));
+    }
+
+    /// <summary>
+    /// One narration clip. File names include a hash of the text, so they can be cached forever.
+    /// </summary>
+    [HttpGet("narration/{year:int}/audio/{fileName}")]
+    public ActionResult GetNarrationAudio(int year, string fileName, [FromServices] RecapNarrationService narration)
+    {
+        var path = narration.GetAudioPath(year, fileName);
+        if (path == null) return NotFound();
+        Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        var contentType = path.EndsWith(".m4a", StringComparison.OrdinalIgnoreCase) ? "audio/mp4" : "audio/mpeg";
+        return PhysicalFile(path, contentType, enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// Admin: whether narration can be generated, and how far the current run has got
+    /// </summary>
+    [HttpGet("narration/{year:int}/status")]
+    public async Task<ActionResult<NarrationStatus>> GetNarrationStatus(
+        int year, [FromServices] RecapNarrationService narration, [FromServices] RecapNarrationJob job, CancellationToken ct)
+    {
+        var script = await narration.GetScriptAsync(year, ct);
+        var clips = await narration.GetClipsAsync(year, ct);
+        var run = job.Current?.Year == year ? job.Current : null;
+        string[] errors;
+        lock (run?.Errors ?? new List<string>()) errors = run?.Errors.ToArray() ?? [];
+        return Ok(new NarrationStatus(
+            narration.IsConfigured,
+            script?.Lines.Count ?? 0,
+            clips.Count,
+            run?.Running ?? false,
+            run?.Total ?? 0,
+            run?.Generated ?? 0,
+            run?.Reused ?? 0,
+            errors,
+            run?.Failure,
+            script?.Lines.Where(l => l.Note != null).Select(l => $"{l.Key}: {l.Note}").ToList() ?? new()));
+    }
+
+    /// <summary>
+    /// Admin: (re)generate the year's narration in the background. Only changed lines cost credits.
+    /// </summary>
+    [HttpPost("narration/{year:int}/generate")]
+    public ActionResult GenerateNarration(int year, [FromServices] RecapNarrationService narration, [FromServices] RecapNarrationJob job)
+    {
+        if (!narration.IsConfigured) return BadRequest("ElevenLabs is not configured: set ELEVENLABS_API_KEY.");
+        return job.TryStart(year) ? Accepted() : Conflict("Narration is already being generated.");
+    }
+
+    /// <summary>
     /// Get available years for recap
     /// </summary>
     [HttpGet("years")]
@@ -100,6 +160,18 @@ public class RecapController : ControllerBase
         return Content(json, "application/json");
     }
 }
+
+public record NarrationStatus(
+    bool Configured,
+    int ScriptLines,
+    int Clips,
+    bool Running,
+    int Total,
+    int Generated,
+    int Reused,
+    string[] Errors,
+    string? Failure,
+    List<string> Notes);
 
 public record RecapPublishStatus(int CurrentYear, bool Published);
 public record SetRecapPublishRequest(bool Published);

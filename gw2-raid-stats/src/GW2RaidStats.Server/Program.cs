@@ -22,6 +22,13 @@ builder.Services.AddSwaggerGen();
 // Storage configuration
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
 
+// Yearly recap narration (ElevenLabs text-to-speech)
+builder.Services.Configure<GW2RaidStats.Server.Services.ElevenLabsOptions>(
+    builder.Configuration.GetSection(GW2RaidStats.Server.Services.ElevenLabsOptions.SectionName));
+builder.Services.AddHttpClient("ElevenLabs", c => c.Timeout = TimeSpan.FromMinutes(2));
+builder.Services.AddScoped<GW2RaidStats.Server.Services.RecapNarrationService>();
+builder.Services.AddSingleton<GW2RaidStats.Server.Services.RecapNarrationJob>();
+
 // Add Infrastructure services (database, import services)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");

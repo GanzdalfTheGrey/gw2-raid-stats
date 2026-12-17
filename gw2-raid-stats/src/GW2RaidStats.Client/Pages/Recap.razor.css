@@ -26,8 +26,8 @@
     border-radius: 0;
 }
 
-/* Fullscreen toggle: bottom-right corner of the stage, above the tap zones */
-.fullscreen-btn {
+/* Fullscreen and narration toggles: bottom-right corner of the stage, above the tap zones */
+.fullscreen-btn, .narration-btn {
     position: absolute;
     right: 14px;
     bottom: 14px;
@@ -46,7 +46,10 @@
     transition: background 0.2s ease, color 0.2s ease;
 }
 
-.fullscreen-btn:hover {
+.narration-btn { right: 62px; }
+.narration-btn.on { background: color-mix(in srgb, var(--a1) 45%, transparent); color: #fff; }
+
+.fullscreen-btn:hover, .narration-btn:hover {
     background: rgba(255, 255, 255, 0.18);
     color: #f8fafc;
 }
@@ -55,6 +58,36 @@
 .stage:fullscreen .fs-enter { display: none; }
 .stage:fullscreen .fs-exit { display: flex; }
 .fs-enter { display: flex; }
+
+/* Narration subtitles: bottom of the stage, clear of the corner buttons */
+.recap-subtitles {
+    position: absolute;
+    left: 50%;
+    bottom: 64px;
+    transform: translate(-50%, 6px);
+    z-index: 4;
+    width: min(880px, calc(100% - 140px));
+    padding: 0.55rem 1.1rem;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: clamp(1rem, 1.6vw, 1.3rem);
+    line-height: 1.4;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.recap-subtitles.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.stage:fullscreen .recap-subtitles {
+    bottom: 80px;
+    font-size: clamp(1.2rem, 2vw, 1.7rem);
+}
 
 .theme-intro  { --a1: #6366f1; --a2: #ec4899; --a3: #a855f7; --bg: #110b24; }
 .theme-grind  { --a1: #38bdf8; --a2: #6366f1; --a3: #22d3ee; --bg: #071426; }

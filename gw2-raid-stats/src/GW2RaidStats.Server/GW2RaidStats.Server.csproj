@@ -13,6 +13,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Yearly recap narration scripts, read at runtime -->
+    <Content Update="Narration\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Recorded narration clips (slide_01.m4a … one per script line) -->
+    <None Update="Narration\**\*.m4a" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\GW2RaidStats.Core\GW2RaidStats.Core.csproj" />
     <ProjectReference Include="..\GW2RaidStats.Infrastructure\GW2RaidStats.Infrastructure.csproj" />
     <ProjectReference Include="..\GW2RaidStats.Client\GW2RaidStats.Client.csproj" />

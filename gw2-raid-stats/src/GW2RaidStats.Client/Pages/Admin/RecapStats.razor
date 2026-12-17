@@ -63,6 +63,65 @@
     <MudItem xs="12">
         <MudPaper Class="pa-4" Elevation="2">
             <MudText Typo="Typo.h6" Class="mb-2">
+                <MudIcon Icon="@Icons.Material.Filled.RecordVoiceOver" Class="mr-2" />
+                Narration (@_publishStatus?.CurrentYear)
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Generates the narrator's voice for each slide with ElevenLabs, from the year's script.
+                Re-running only pays for lines that changed.
+            </MudText>
+            @if (_narrationStatus != null)
+            {
+                @if (!_narrationStatus.Configured)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">
+                        Set <code>ELEVENLABS_API_KEY</code> (and optionally <code>ELEVENLABS_VOICE_ID</code>) in the server's .env, then restart the app.
+                    </MudAlert>
+                }
+                else if (_narrationStatus.ScriptLines == 0)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">There is no narration script for this year.</MudAlert>
+                }
+                <MudText Typo="Typo.body2" Class="mb-2">
+                    @_narrationStatus.Clips of @_narrationStatus.ScriptLines slides have narration.
+                    @if (_narrationStatus.Running)
+                    {
+                        <span> Generating… @(_narrationStatus.Generated + _narrationStatus.Reused) / @_narrationStatus.Total</span>
+                    }
+                </MudText>
+                @if (_narrationStatus.Running)
+                {
+                    <MudProgressLinear Color="Color.Secondary" Class="mb-2"
+                                       Value="@(_narrationStatus.Total == 0 ? 0 : 100.0 * (_narrationStatus.Generated + _narrationStatus.Reused) / _narrationStatus.Total)" />
+                }
+                @if (_narrationStatus.Failure != null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2">@_narrationStatus.Failure</MudAlert>
+                }
+                @foreach (var error in _narrationStatus.Errors)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-1">@error</MudAlert>
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.GraphicEq"
+                           Disabled="@(!_narrationStatus.Configured || _narrationStatus.ScriptLines == 0 || _narrationStatus.Running)"
+                           OnClick="GenerateNarrationAsync">
+                    @(_narrationStatus.Clips > 0 ? "Regenerate narration" : "Generate narration")
+                </MudButton>
+                @if (_narrationStatus.Notes.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-4">Script notes</MudText>
+                    @foreach (var note in _narrationStatus.Notes)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">• @note</MudText>
+                    }
+                }
+            }
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-2">
                 <MudIcon Icon="@Icons.Material.Filled.Badge" Class="mr-2" />
                 Gamer Names
             </MudText>
@@ -446,6 +505,47 @@
 
     private record RecapPublishStatus(int CurrentYear, bool Published);
 
+    private record NarrationStatus(bool Configured, int ScriptLines, int Clips, bool Running, int Total,
+        int Generated, int Reused, List<string> Errors, string? Failure, List<string> Notes);
+
+    private NarrationStatus? _narrationStatus;
+
+    private async Task LoadNarrationStatusAsync(int year)
+    {
+        try
+        {
+            _narrationStatus = await Http.GetFromJsonAsync<NarrationStatus>($"api/recap/narration/{year}/status");
+        }
+        catch
+        {
+            _narrationStatus = null;
+        }
+    }
+
+    private async Task GenerateNarrationAsync()
+    {
+        var year = _publishStatus!.CurrentYear;
+        var response = await Http.PostAsync($"api/recap/narration/{year}/generate", null);
+        if (!response.IsSuccessStatusCode)
+        {
+            Snackbar.Add(await response.Content.ReadAsStringAsync(), Severity.Error);
+            return;
+        }
+
+        // Poll until the background run finishes
+        do
+        {
+            await Task.Delay(1500);
+            await LoadNarrationStatusAsync(year);
+            StateHasChanged();
+        } while (_narrationStatus?.Running == true);
+
+        if (_narrationStatus?.Failure == null && _narrationStatus?.Errors.Count == 0)
+        {
+            Snackbar.Add($"Narration ready: {_narrationStatus.Clips} slides.", Severity.Success);
+        }
+    }
+
     private class GamerNameRow
     {
         public string AccountName { get; set; } = "";
@@ -523,6 +623,7 @@
                 var excluded = await Http.GetFromJsonAsync<List<string>>($"api/recap/excluded/{_publishStatus.CurrentYear}");
                 _excludedAccounts = string.Join(", ", excluded ?? new());
                 await LoadGamerNamesAsync(_publishStatus.CurrentYear);
+                await LoadNarrationStatusAsync(_publishStatus.CurrentYear);
             }
             _lineupYears = (yearsTask.Result ?? new())
                 .Append(DateTime.Now.Year)

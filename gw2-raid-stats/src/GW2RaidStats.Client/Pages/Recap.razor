@@ -89,6 +89,15 @@ else
             @RenderSlide(slide)
         </div>
 
+        <div class="recap-subtitles" aria-live="polite"></div>
+
+        @if (HasNarration)
+        {
+            <button type="button" class="narration-btn @(_narrating ? "on" : "")"
+                    title="@(_narrating ? "Pause narration (N)" : "Play narration (N)")" @onclick="ToggleNarration">
+                <MudIcon Icon="@(_narrating ? Icons.Material.Filled.Pause : Icons.Material.Filled.RecordVoiceOver)" />
+            </button>
+        }
         <button type="button" class="fullscreen-btn" title="Fullscreen (F)" @onclick="ToggleFullscreen">
             <span class="fs-enter"><MudIcon Icon="@Icons.Material.Filled.Fullscreen" /></span>
             <span class="fs-exit"><MudIcon Icon="@Icons.Material.Filled.FullscreenExit" /></span>
@@ -104,13 +113,19 @@ else
     </div>
 
     <MudStack Row="true" Class="mt-2" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="4" Wrap="Wrap.Wrap">
+        @if (HasNarration)
+        {
+            <MudTooltip Text="A narrator reads each slide and moves on when they're done">
+                <MudSwitch T="bool" Value="_narrating" ValueChanged="SetNarration" Color="Color.Secondary" Label="Narration" />
+            </MudTooltip>
+        }
         <MudTooltip Text="Auto-advance slides every 6 seconds">
             <MudSwitch T="bool" @bind-Value="_autoAdvance" Color="Color.Primary" Label="Auto-play"
                        @bind-Value:after="OnAutoAdvanceChanged" />
         </MudTooltip>
         <MudText Typo="Typo.caption" Color="Color.Secondary">
             <MudIcon Icon="@Icons.Material.Filled.Keyboard" Size="Size.Small" Class="mr-1" Style="vertical-align: middle;" />
-            Arrow keys or tap the sides to navigate · F for fullscreen
+            Arrow keys or tap the sides to navigate · F for fullscreen@(HasNarration ? " · N for narration" : "")
         </MudText>
         <MudSelect T="int" Value="Year" ValueChanged="OnYearChanged" Dense="true" Label="Year" Style="width: 100px;">
             @foreach (var y in YearOptions)
@@ -615,6 +630,10 @@ else
     private int _animatedSlide = -1;
     private string _guildName = "The Guild";
     private bool _autoAdvance;
+    private Dictionary<string, NarrationClipDto> _narration = new();
+    private bool _narrating;
+    private CancellationTokenSource? _narrationAdvance;
+    private bool HasNarration => _narration.Count > 0;
     private System.Timers.Timer? _autoAdvanceTimer;
     private DotNetObjectReference<Recap>? _dotNetRef;
     private ElementReference _stageRef;
@@ -696,6 +715,118 @@ else
             {
                 await JS.InvokeVoidAsync("recapFx.confetti", confetti);
             }
+            if (_narrating)
+            {
+                await NarrateCurrentSlideAsync(delayMs: 700);
+            }
+        }
+    }
+
+    // ----- Narration -----
+
+    /// <summary>The script key for a slide: its kind, its chapter's theme, or its award's title.</summary>
+    private string SlideKey(SlideDef s) => s.Kind switch
+    {
+        SlideKind.Chapter => $"Chapter:{s.Theme}",
+        SlideKind.Award => $"Award:{_recap!.Awards![s.Index].Title}",
+        _ => s.Kind.ToString()
+    };
+
+    private NarrationClipDto? NarrationClip(int slide) =>
+        slide >= 0 && slide < _slides.Count && _narration.TryGetValue(SlideKey(_slides[slide]), out var clip) ? clip : null;
+
+    private async Task NarrateCurrentSlideAsync(int delayMs)
+    {
+        CancelNarrationAdvance();
+        var clip = NarrationClip(_currentSlide);
+        if (clip != null)
+        {
+            await JS.InvokeVoidAsync("recapFx.narration.play", clip.Url, _dotNetRef, _currentSlide, delayMs,
+                NarrationClip(_currentSlide + 1)?.Url, clip.Text);
+        }
+        else
+        {
+            // No clip for this slide: give it a few seconds on screen, then carry on
+            await JS.InvokeVoidAsync("recapFx.narration.stop");
+            ScheduleNarrationAdvance(_currentSlide, 4500);
+        }
+    }
+
+    [JSInvokable]
+    public void OnNarrationEnded(int slide)
+    {
+        if (!_narrating || slide != _currentSlide) return;
+        // A breath between slides; a longer one after a chapter card
+        ScheduleNarrationAdvance(slide, _slides[slide].Kind == SlideKind.Chapter ? 1600 : 1000);
+    }
+
+    [JSInvokable]
+    public void OnNarrationBlocked()
+    {
+        // The browser refused to play audio; turn narration off so the toggle tells the truth
+        _narrating = false;
+        CancelNarrationAdvance();
+        StateHasChanged();
+    }
+
+    private void ScheduleNarrationAdvance(int slide, int delayMs)
+    {
+        CancelNarrationAdvance();
+        var cts = _narrationAdvance = new CancellationTokenSource();
+        _ = Task.Delay(delayMs, cts.Token).ContinueWith(t =>
+        {
+            if (t.IsCanceled) return;
+            _ = InvokeAsync(() =>
+            {
+                if (!_narrating || slide != _currentSlide) return;
+                if (_currentSlide < _slides.Count - 1)
+                {
+                    _currentSlide++;
+                }
+                else
+                {
+                    _narrating = false; // the end
+                }
+                StateHasChanged();
+            });
+        }, TaskScheduler.Default);
+    }
+
+    private void CancelNarrationAdvance()
+    {
+        _narrationAdvance?.Cancel();
+        _narrationAdvance = null;
+    }
+
+    private Task ToggleNarration() => SetNarration(!_narrating);
+
+    private async Task SetNarration(bool on)
+    {
+        _narrating = on;
+        CancelNarrationAdvance();
+        if (on)
+        {
+            // Narration sets the pace, so the 6-second auto-play steps aside
+            _autoAdvance = false;
+            StopAutoAdvanceTimer();
+            await JS.InvokeVoidAsync("recapFx.narration.unlock");
+            await NarrateCurrentSlideAsync(delayMs: 150);
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("recapFx.narration.stop");
+        }
+    }
+
+    private async Task LoadNarrationAsync()
+    {
+        try
+        {
+            _narration = await Http.GetFromJsonAsync<Dictionary<string, NarrationClipDto>>($"api/recap/narration/{Year}") ?? new();
+        }
+        catch
+        {
+            _narration = new();
         }
     }
 
@@ -717,6 +848,11 @@ else
         if (key == "F")
         {
             _ = ToggleFullscreen();
+            return;
+        }
+        if (key == "N")
+        {
+            if (HasNarration) _ = InvokeAsync(async () => { await ToggleNarration(); StateHasChanged(); });
             return;
         }
         if (key == "ArrowRight" || key == "Space")
@@ -749,8 +885,9 @@ else
         }
     }
 
-    private void OnAutoAdvanceChanged()
+    private async Task OnAutoAdvanceChanged()
     {
+        if (_autoAdvance && _narrating) await SetNarration(false);
         if (_autoAdvance) StartAutoAdvanceTimer();
         else StopAutoAdvanceTimer();
     }
@@ -797,6 +934,17 @@ else
     public async ValueTask DisposeAsync()
     {
         StopAutoAdvanceTimer();
+        CancelNarrationAdvance();
+        if (_narrating)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("recapFx.narration.stop");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
         if (_dotNetRef != null)
         {
             if (_keyboardActive)
@@ -827,6 +975,7 @@ else
 
     private async Task LoadRecapAsync()
     {
+        if (_narrating) await SetNarration(false);
         _loading = true;
         _currentSlide = 0;
         _animatedSlide = -1;
@@ -852,6 +1001,7 @@ else
 
             _recap = await Http.GetFromJsonAsync<YearlyRecapDto>($"api/recap/{Year}");
             _slides = _recap is { IsEmpty: false } ? BuildSlides(_recap) : new();
+            await LoadNarrationAsync();
         }
         catch
         {
@@ -1061,6 +1211,8 @@ else
         ProgYearRecapDto? Prog = null,
         TootsDto? Toots = null
     );
+
+    public record NarrationClipDto(string Url, string Text);
 
     public record TootsDto(int Total, int Dps, int BoonDps, int HealerDps, List<TooterDto> TopTooters);
 

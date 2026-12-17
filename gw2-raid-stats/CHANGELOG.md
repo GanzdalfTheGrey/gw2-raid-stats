@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Tap the left or right side of the recap to go back or forward.
   - A Fullscreen button (or press F) shows only the recap, for screen sharing.
   - Everyone shows up under their gamer name instead of their account name.
+  - **Narration:** turn it on (or press N) and a narrator tells the story of your year, slide by slide, with subtitles, moving on by itself when each line is done.
 
 ### Changed
 - **HTCM Prog: "First Death" is gone, replaced by "Wipe Cause".** Each pull now shows what actually started the wipe, not whoever typed /gg first. Downs that got rezzed don't count.
