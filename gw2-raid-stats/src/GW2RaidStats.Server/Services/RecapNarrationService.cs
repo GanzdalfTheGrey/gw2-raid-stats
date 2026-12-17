@@ -98,9 +98,12 @@ public class RecapNarrationService
                 var bundled = $"slide_{i + 1:00}.m4a";
                 if (File.Exists(Path.Combine(BundledDir(year), bundled))) file = bundled;
             }
-            if (file != null)
+            if (file != null && GetAudioPath(year, file) is { } path)
             {
-                clips[line.Key] = new NarrationClip($"api/recap/narration/{year}/audio/{file}", ToSubtitle(line.Text));
+                // The audio is cached "forever", so the URL carries a fingerprint of the file:
+                // a re-recorded clip with the same name gets a new URL and is fetched fresh
+                clips[line.Key] = new NarrationClip(
+                    $"api/recap/narration/{year}/audio/{file}?v={Fingerprint(path)}", ToSubtitle(line.Text));
             }
         }
         return clips;
@@ -116,6 +119,19 @@ public class RecapNarrationService
             if (File.Exists(path)) return path;
         }
         return null;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, DateTime, long), string> Fingerprints = new();
+
+    /// <summary>Short hash of a file's contents (cached until the file changes).</summary>
+    private static string Fingerprint(string path)
+    {
+        var info = new FileInfo(path);
+        return Fingerprints.GetOrAdd((path, info.LastWriteTimeUtc, info.Length), _ =>
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(stream))[..12].ToLowerInvariant();
+        });
     }
 
     /// <summary>The script line as subtitles show it: no timing cues or emphasis markers.</summary>
