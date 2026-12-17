@@ -63,30 +63,32 @@
 .recap-subtitles {
     position: absolute;
     left: 50%;
-    bottom: 64px;
-    transform: translate(-50%, 6px);
+    bottom: 72px;
+    transform: translateX(-50%);
     z-index: 4;
-    width: min(880px, calc(100% - 140px));
-    padding: 0.55rem 1.1rem;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.55);
+    width: min(1000px, calc(100% - 48px));
+    padding: 0.7rem 1.4rem;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.62);
     color: #fff;
-    font-size: clamp(1rem, 1.6vw, 1.3rem);
+    font-size: clamp(1.25rem, 2.3vw, 1.75rem);
+    font-weight: 500;
     line-height: 1.4;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
     text-align: center;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    transition: opacity 0.25s ease;
 }
 
 .recap-subtitles.visible {
     opacity: 1;
-    transform: translate(-50%, 0);
 }
 
 .stage:fullscreen .recap-subtitles {
-    bottom: 80px;
-    font-size: clamp(1.2rem, 2vw, 1.7rem);
+    bottom: 88px;
+    width: min(1300px, calc(100% - 64px));
+    font-size: clamp(1.6rem, 2.8vw, 2.4rem);
 }
 
 .theme-intro  { --a1: #6366f1; --a2: #ec4899; --a3: #a855f7; --bg: #110b24; }

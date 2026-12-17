@@ -89,7 +89,9 @@ else
             @RenderSlide(slide)
         </div>
 
-        <div class="recap-subtitles" aria-live="polite"></div>
+        @* Positioned inline too, so a stale cached stylesheet can never drop it into the slide layout *@
+        <div class="recap-subtitles" aria-live="polite"
+             style="position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 4; pointer-events: none;"></div>
 
         @if (HasNarration)
         {
