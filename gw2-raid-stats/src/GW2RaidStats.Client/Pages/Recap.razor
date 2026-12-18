@@ -323,6 +323,19 @@ else
             </div>
         </text>,
 
+        SlideKind.ProgFills => @<text>
+            <div class="lead">And the fills who answered the call</div>
+            <div class="rank-list compact">
+                @foreach (var f in _recap!.Prog!.Fills!)
+                {
+                    <div class="rank-item">
+                        <span>@ShortName(f.AccountName) <span class="fill-prof">· @f.Profession</span></span>
+                        <span class="rank-value">@f.Pulls pulls · @f.Nights @(f.Nights == 1 ? "night" : "nights") · best @(f.BestBossHpRemaining == 0 ? "kill" : $"{f.BestBossHpRemaining.ToString("F1", CultureInfo.InvariantCulture)}% left")</span>
+                    </div>
+                }
+            </div>
+        </text>,
+
         SlideKind.ProgShame => @<text>
             <div class="lead">@_recap!.Prog!.ShameLead</div>
             <div class="shame-grid">
@@ -1076,7 +1089,7 @@ else
         Intro, Chapter,
         Encounters, Hours, Calendar, BiggestNight, VsLastYear,
         FirstEvers, HardestWon, MostKilled, Nemesis, MostAttempted, LongestFight,
-        ProgOverview, ProgJourney, ProgNights, ProgBest, ProgCrew, ProgShame, ProgTally,
+        ProgOverview, ProgJourney, ProgNights, ProgBest, ProgCrew, ProgFills, ProgShame, ProgTally,
         Classes, TopDps, Toots, Damage, Breakbar, DamageTaken, Deaths,
         Award, HallOfFame, Finale
     }
@@ -1148,6 +1161,7 @@ else
             prog.Add(new(SlideKind.ProgBest, v, name,
                 Confetti: r.Prog.Killed ? new(260, 900, v == "void" ? VoidConfetti : StormConfetti) : null));
             if (r.Prog.TopAttendees.Count > 0) prog.Add(new(SlideKind.ProgCrew, v, name));
+            if (r.Prog.Fills?.Count > 0) prog.Add(new(SlideKind.ProgFills, v, name));
             if (r.Prog.MechanicShame.Count > 0) prog.Add(new(SlideKind.ProgShame, v, name));
             if (r.Prog.DeathTally?.Count > 0) prog.Add(new(SlideKind.ProgTally, v, name));
             Chapter(v, name, r.Prog.ChapterSubtitle, prog);
@@ -1185,6 +1199,14 @@ else
 
     private static string Inv(double value) => value.ToString(CultureInfo.InvariantCulture);
     private static string Inv(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>"Name.1234" → "Name" (gamer names, when set, have already replaced the account name).</summary>
+    private static string ShortName(string accountName)
+    {
+        var dot = accountName.LastIndexOf('.');
+        return dot > 0 && accountName.Length - dot == 5 && accountName[(dot + 1)..].All(char.IsDigit)
+            ? accountName[..dot] : accountName;
+    }
 
     private static string FormatLarge(double value) => value switch
     {
@@ -1291,7 +1313,10 @@ else
         List<ProgMechanicShameDto> MechanicShame,
         bool ShameIsDeaths = false,
         List<ProgDeathTallyDto>? DeathTally = null,
-        string? DeathTallyLead = null);
+        string? DeathTallyLead = null,
+        List<ProgFillDto>? Fills = null);
+
+    public record ProgFillDto(string AccountName, string Profession, int Nights, int Pulls, decimal BestBossHpRemaining);
 
     public record ProgDeathTallyDto(string Emoji, string Label, int Deaths, string? TopVictim, int TopVictimCount);
     public record ProgMilestoneDto(string Name, DateTime Date, int PullNumber, bool IsFirstEver);

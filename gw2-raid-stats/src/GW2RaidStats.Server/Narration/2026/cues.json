@@ -259,6 +259,28 @@
    "text": "In the void, they have built a home."
   }
  ],
+ "ProgFills": [
+  {
+   "t": 0.0,
+   "text": "But no herd survives the void alone."
+  },
+  {
+   "t": 3.49,
+   "text": "When numbers ran thin, outsiders wandered in to fill the gaps."
+  },
+  {
+   "t": 8.17,
+   "text": "Spencer, a lone Spellbreaker,"
+  },
+  {
+   "t": 10.79,
+   "text": "ran with the herd for nine nights… and was there the night it first broke ten percent."
+  },
+  {
+   "t": 16.41,
+   "text": "Frost, a quiet Chronomancer, kept returning until the very end."
+  }
+ ],
  "ProgShame": [
   {
    "t": 0.0,

@@ -349,6 +349,11 @@
 .rank-item:nth-child(3) { animation-delay: 0.74s; }
 .rank-item:nth-child(4) { animation-delay: 0.86s; }
 .rank-item:nth-child(5) { animation-delay: 0.98s; }
+.rank-item:nth-child(6) { animation-delay: 1.1s; }
+.rank-item:nth-child(7) { animation-delay: 1.22s; }
+.rank-item:nth-child(8) { animation-delay: 1.34s; }
+
+.fill-prof { color: rgba(255, 255, 255, 0.55); font-size: 0.85em; }
 
 .rank-value { color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
 

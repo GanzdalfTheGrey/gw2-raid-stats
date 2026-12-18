@@ -731,12 +731,12 @@ public class RecapService
         // Who was there
         var pullIds = pulls.Select(p => p.Id).ToList();
         var nightById = pulls.ToDictionary(p => p.Id, p => p.Night);
-        var participants = (await _db.PlayerEncounters
-                .Where(pe => pullIds.Contains(pe.EncounterId))
-                .InnerJoin(_db.Players, (pe, p) => pe.PlayerId == p.Id, (pe, p) => new { pe.EncounterId, p.AccountName })
-                .ToListAsync(ct))
-            .Where(x => includedAccounts.Contains(x.AccountName))
-            .ToList();
+        var everyone = await _db.PlayerEncounters
+            .Where(pe => pullIds.Contains(pe.EncounterId))
+            .InnerJoin(_db.Players, (pe, p) => pe.PlayerId == p.Id,
+                (pe, p) => new { pe.EncounterId, p.AccountName, pe.Profession })
+            .ToListAsync(ct);
+        var participants = everyone.Where(x => includedAccounts.Contains(x.AccountName)).ToList();
 
         var topAttendees = participants
             .GroupBy(x => x.AccountName)
@@ -744,6 +744,23 @@ public class RecapService
             .OrderByDescending(a => a.Nights)
             .ThenByDescending(a => a.Pulls)
             .Take(5)
+            .ToList();
+
+        // The fills: people outside the recap who joined the prog squad more than a night's
+        // worth of pulls, with the best the boss was brought to while they were there
+        var pullById = pulls.ToDictionary(p => p.Id);
+        var fills = everyone
+            .Where(x => !includedAccounts.Contains(x.AccountName))
+            .GroupBy(x => x.AccountName)
+            .Where(g => g.Count() >= MinFillPulls)
+            .Select(g => new ProgFill(
+                g.Key,
+                g.GroupBy(x => x.Profession).OrderByDescending(p => p.Count()).First().Key,
+                g.Select(x => nightById[x.EncounterId]).Distinct().Count(),
+                g.Count(),
+                g.Min(x => pullById[x.EncounterId].Success ? 0m : pullById[x.EncounterId].Hp)))
+            .OrderByDescending(f => f.Pulls)
+            .Take(8)
             .ToList();
 
         // Hall of shame: what actually killed the squad most, and who died to it most
@@ -823,8 +840,12 @@ public class RecapService
             MechanicShame: mechanicShame,
             ShameIsDeaths: shameIsDeaths,
             DeathTally: deathTally,
-            DeathTallyLead: boss.DeathTallyLead);
+            DeathTallyLead: boss.DeathTallyLead,
+            Fills: fills);
     }
+
+    /// <summary>Pulls someone outside the recap needs on the prog boss to count as a fill.</summary>
+    private const int MinFillPulls = 10;
 
     /// <summary>
     /// A cause that kills this many players per pull on average wipes the whole squad at once

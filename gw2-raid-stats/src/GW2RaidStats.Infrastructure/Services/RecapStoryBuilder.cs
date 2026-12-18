@@ -554,7 +554,8 @@ public record ProgYearRecap(
     List<ProgMechanicShame> MechanicShame,
     bool ShameIsDeaths = false,
     List<ProgDeathTally>? DeathTally = null,
-    string? DeathTallyLead = null);
+    string? DeathTallyLead = null,
+    List<ProgFill>? Fills = null);
 
 /// <summary>A themed death count on the progression boss, with who died to it most.</summary>
 public record ProgDeathTally(string Emoji, string Label, int Deaths, string? TopVictim, int TopVictimCount);
@@ -567,6 +568,12 @@ public record ProgNightBest(DateTime Date, int Pulls, double ProgressPct, string
 public record ProgChartGuide(string Label, double ProgressPct);
 
 public record ProgAttendee(string AccountName, int Nights, int Pulls);
+
+/// <summary>
+/// Someone outside the recap who filled a spot in the prog squad. BestBossHpRemaining is the
+/// lowest the boss got on a pull they were in (0 for a kill).
+/// </summary>
+public record ProgFill(string AccountName, string Profession, int Nights, int Pulls, decimal BestBossHpRemaining);
 
 /// <summary>
 /// A squad wipe (IsSquadWipe) kills everyone at once: SquadTotal is the number of wipes and
