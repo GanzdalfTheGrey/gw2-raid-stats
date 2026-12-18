@@ -547,18 +547,21 @@ else
     private RenderFragment RenderProgNights() => __builder =>
     {
         var nights = _recap!.Prog!.NightlyBest;
-        <div class="lead">@(_recap.Prog.Key == "htcm" ? "Furthest phase reached, night by night" : "Best pull, night by night")</div>
+        // Zoom in when every night got at least halfway, so the climb is visible
+        var floor = nights.Min(n => n.ProgressPct) >= 50 ? 50.0 : 0.0;
+        double Scaled(double pct) => Math.Clamp((pct - floor) / (100 - floor) * 100, 0, 100);
+        <div class="lead">@(_recap.Prog.Key == "htcm" ? "Boss health burned on the best pull, night by night" : "Best pull, night by night")</div>
         <div class="bar-chart">
-            @foreach (var g in _recap.Prog.ChartGuides)
+            @foreach (var g in _recap.Prog.ChartGuides.Where(g => g.ProgressPct > floor))
             {
-                <div class="guide" style="bottom: @Inv(g.ProgressPct)%"><span>@g.Label</span></div>
+                <div class="guide" style="bottom: @Inv(Scaled(g.ProgressPct))%"><span>@g.Label</span></div>
             }
             @{ var i = 0; }
             @foreach (var n in nights)
             {
                 <div class="bar-slot" title="@n.Date.ToString("MMM d", CultureInfo.InvariantCulture): @n.Label (@n.Pulls pulls)">
                     <div class="bar @(n.ProgressPct >= 100 ? "kill" : "")"
-                         style="height: @Inv(Math.Min(100, n.ProgressPct))%; animation-delay: @Inv(0.2 + i++ * 0.04)s"></div>
+                         style="height: @Inv(Math.Max(2, Scaled(n.ProgressPct)))%; animation-delay: @Inv(0.2 + i++ * 0.04)s"></div>
                 </div>
             }
         </div>

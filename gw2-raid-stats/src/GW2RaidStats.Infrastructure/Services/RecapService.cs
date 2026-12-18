@@ -633,7 +633,8 @@ public class RecapService
 
     private static readonly List<ProgChartGuide> HtcmGuides = new()
     {
-        new("Kralkatorrik", 40), new("Zhaitan", 70), new("Soo-Won", 80), new("Kill", 100),
+        // Each dragon is a sixth of the fight's health
+        new("Primordus down", 100.0 / 3), new("Kralkatorrik down", 50), new("Mordremoth down", 200.0 / 3), new("Zhaitan down", 500.0 / 6), new("Kill", 100),
     };
 
     private static readonly List<ProgChartGuide> DecimaGuides = new()
@@ -712,12 +713,18 @@ public class RecapService
 
         var best = pulls.OrderByDescending(p => p.Progress).ThenBy(p => p.Hp).First();
 
+        // Night-by-night chart: how much of the boss's total health was burned on the night's
+        // best pull. For HTCM that's across all six dragons (see CalculateBossHpRemaining), so
+        // it shows real progress rather than just which phase was reached.
         var nightlyBest = pulls
             .GroupBy(p => p.Night)
             .Select(g =>
             {
-                var top = g.OrderByDescending(p => p.Progress).ThenBy(p => p.Hp).First();
-                return new ProgNightBest(g.Key, g.Count(), top.Progress, top.Label);
+                var top = g.OrderBy(p => p.Success ? -1 : p.Hp).ThenByDescending(p => p.Progress).First();
+                var burned = top.Success ? 100.0 : Math.Min(99.9, 100 - (double)top.Hp);
+                var label = top.Success ? "Kill"
+                    : isHtcm ? $"{top.Label}, {top.Hp:F1}% HP left" : top.Label;
+                return new ProgNightBest(g.Key, g.Count(), burned, label);
             })
             .ToList();
 
