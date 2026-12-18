@@ -568,4 +568,8 @@ public record ProgChartGuide(string Label, double ProgressPct);
 
 public record ProgAttendee(string AccountName, int Nights, int Pulls);
 
-public record ProgMechanicShame(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
+/// <summary>
+/// A squad wipe (IsSquadWipe) kills everyone at once: SquadTotal is the number of wipes and
+/// TopOffender is null. Otherwise SquadTotal is deaths (or hits).
+/// </summary>
+public record ProgMechanicShame(string MechanicName, int SquadTotal, string? TopOffender, int TopOffenderCount, bool IsSquadWipe = false);

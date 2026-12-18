@@ -85,7 +85,8 @@
     },
     {
       "key": "ProgShame",
-      "text": "The void hunts in many ways. *[beat]* But its favourite… is Magic Discharge. Three hundred and ninety-nine of the herd fell to it."
+      "text": "The void hunts in many ways. *[beat]* But its favourite… is Magic Discharge. *[pause]* Fifty-seven times, a single wave swept the entire herd away.",
+      "note": "Magic Discharge kills the whole squad at once, so it's counted in wipes (57), not deaths."
     },
     {
       "key": "ProgTally",

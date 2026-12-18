@@ -748,11 +748,12 @@ public class RecapService
 
         // Hall of shame: what actually killed the squad most, and who died to it most
         var deaths = await GetDeathsAsync(pullIds, includedAccounts, ct);
+        // Ranked by deaths; a squad-wide wipe then shows how many times it wiped the squad
         var mechanicShame = deaths
             .GroupBy(d => d.Cause)
-            .Select(g => ToTally(g.Key, g.ToList()))
-            .OrderByDescending(m => m.SquadTotal)
+            .OrderByDescending(g => g.Count())
             .Take(3)
+            .Select(g => ToTally(g.Key, g.ToList()))
             .ToList();
         var shameIsDeaths = mechanicShame.Count > 0;
 
@@ -825,8 +826,20 @@ public class RecapService
             DeathTallyLead: boss.DeathTallyLead);
     }
 
-    private static ProgMechanicShame ToTally(string cause, List<(string Cause, string AccountName)> deaths)
+    /// <summary>
+    /// A cause that kills this many players per pull on average wipes the whole squad at once
+    /// (e.g. HTCM's Magic Discharge wave). It's counted in wipes, not deaths, and names nobody:
+    /// its "top offender" would just be whoever attended most.
+    /// </summary>
+    private const double SquadWideDeathsPerPull = 4;
+
+    private static ProgMechanicShame ToTally(string cause, List<(string Cause, string AccountName, Guid EncounterId)> deaths)
     {
+        var pulls = deaths.Select(d => d.EncounterId).Distinct().Count();
+        if ((double)deaths.Count / pulls >= SquadWideDeathsPerPull)
+        {
+            return new ProgMechanicShame(cause, pulls, null, 0, IsSquadWipe: true);
+        }
         var top = deaths.GroupBy(d => d.AccountName).OrderByDescending(p => p.Count()).First();
         return new ProgMechanicShame(cause, deaths.Count, top.Key, top.Count());
     }
@@ -840,7 +853,7 @@ public class RecapService
     /// before going down (or dying outright). Deaths with no such hit — mostly /gg at the end
     /// of a wipe — aren't included.
     /// </summary>
-    private async Task<List<(string Cause, string AccountName)>> GetDeathsAsync(
+    private async Task<List<(string Cause, string AccountName, Guid EncounterId)>> GetDeathsAsync(
         List<Guid> pullIds, HashSet<string> includedAccounts, CancellationToken ct)
     {
         var events = (await _db.MechanicEvents
@@ -853,7 +866,7 @@ public class RecapService
             .Where(x => includedAccounts.Contains(x.AccountName))
             .ToList();
 
-        var deaths = new List<(string Cause, string AccountName)>();
+        var deaths = new List<(string Cause, string AccountName, Guid EncounterId)>();
         foreach (var player in events.GroupBy(x => (x.EncounterId, x.AccountName)))
         {
             var timeline = player.OrderBy(x => x.EventTimeMs).ToList();
@@ -875,7 +888,7 @@ public class RecapService
                 if (hit != null)
                 {
                     deaths.Add((string.IsNullOrWhiteSpace(hit.MechanicFullName) ? hit.MechanicName : hit.MechanicFullName,
-                        player.Key.AccountName));
+                        player.Key.AccountName, player.Key.EncounterId));
                 }
             }
         }

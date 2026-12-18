@@ -332,9 +332,16 @@ else
                     <div class="shame-card" style="animation-delay: @(0.3 + i++ * 0.3)s">
                         @if (_recap.Prog.ShameIsDeaths)
                         {
-                            <div class="shame-total">@m.SquadTotal.ToString("N0") deaths</div>
+                            <div class="shame-total">@m.SquadTotal.ToString("N0") @(m.IsSquadWipe ? "wipes" : "deaths")</div>
                             <div class="shame-name">@m.MechanicName</div>
-                            <div class="shame-who">most often <strong>@m.TopOffender</strong> (@m.TopOffenderCount)</div>
+                            @if (m.IsSquadWipe || m.TopOffender == null)
+                            {
+                                <div class="shame-who">kills the <strong>whole squad</strong> at once</div>
+                            }
+                            else
+                            {
+                                <div class="shame-who">most often <strong>@m.TopOffender</strong> (@m.TopOffenderCount)</div>
+                            }
                         }
                         else
                         {
@@ -1291,5 +1298,5 @@ else
     public record ProgNightBestDto(DateTime Date, int Pulls, double ProgressPct, string Label);
     public record ProgChartGuideDto(string Label, double ProgressPct);
     public record ProgAttendeeDto(string AccountName, int Nights, int Pulls);
-    public record ProgMechanicShameDto(string MechanicName, int SquadTotal, string TopOffender, int TopOffenderCount);
+    public record ProgMechanicShameDto(string MechanicName, int SquadTotal, string? TopOffender, int TopOffenderCount, bool IsSquadWipe = false);
 }
